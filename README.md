@@ -1,2 +1,4 @@
 # spanish-learning-app
-App for learning spanish
+
+App zum Spanisch-Lernen.
+
