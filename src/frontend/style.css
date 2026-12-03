@@ -1,0 +1,79 @@
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  color: #1d1413;
+  background: #fff;
+}
+
+h1 {
+  color: #c8102e;
+  margin-bottom: 4px;
+}
+
+.status {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eee;
+  font-size: 14px;
+}
+.status.ok { background: #d9f2e3; color: #11602f; }
+.status.aus { background: #fbdde1; color: #8f0b21; }
+
+form {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 12px;
+  align-items: center;
+  margin: 24px 0;
+}
+
+select, input, button {
+  font: inherit;
+  padding: 8px 10px;
+  border: 1.5px solid #ccc;
+  border-radius: 8px;
+}
+
+button {
+  grid-column: 1 / -1;
+  background: #c8102e;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: wait; }
+
+.fehler {
+  background: #fbdde1;
+  color: #8f0b21;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.woerter {
+  display: grid;
+  gap: 12px;
+}
+
+.karte {
+  border: 1.5px solid #ead9cc;
+  border-left: 6px solid #f5b400;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.karte h2 { margin: 0; color: #c8102e; font-size: 20px; }
+.karte .deutsch { margin: 2px 0 8px; font-weight: 600; }
+.karte .beispiel { margin: 0; }
+.karte .beispiel-deutsch { margin: 0; color: #6b5b57; }
+
+details { margin-top: 24px; }
+pre {
+  background: #f6f1ec;
+  padding: 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 13px;
+}

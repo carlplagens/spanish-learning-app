@@ -2,12 +2,13 @@
   "name": "spanish-learning-app",
   "version": "1.0.0",
   "description": "App zum Spanisch-Lernen.",
-  "main": "src/backend/hallo.js",
+  "main": "src/backend/server.js",
   "directories": {
     "doc": "docs"
   },
   "scripts": {
-    "start": "node src/backend/hallo.js",
+    "start": "node src/backend/server.js",
+    "dev": "node --watch src/backend/server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

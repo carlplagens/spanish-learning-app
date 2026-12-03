@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spanisch lernen</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>¡Hola! Spanisch lernen</h1>
+    <!-- GET /api/gesundheit -->
+    <p id="status" class="status">Prüfe Server …</p>
+  </header>
+
+  <main>
+    <!-- POST /api/woerter -->
+    <form id="formular">
+      <label for="niveau">Niveau</label>
+      <select id="niveau" name="niveau">
+        <option value="">– bitte wählen –</option>
+        <option>A1</option>
+        <option>A2</option>
+        <option>B1</option>
+        <option>B2</option>
+        <option>C1</option>
+        <option>C2</option>
+      </select>
+
+      <label for="thema">Thema</label>
+      <input id="thema" name="thema" placeholder="z. B. Im Restaurant">
+
+      <button type="submit">Wörter holen</button>
+    </form>
+
+    <!-- Fehlermeldung vom Server (z. B. 400) -->
+    <p id="fehler" class="fehler" hidden></p>
+
+    <!-- Ergebnis: die Wörter als Karten -->
+    <section id="woerter" class="woerter"></section>
+
+    <!-- Was zwischen Browser und Server hin- und hergeht -->
+    <details>
+      <summary>Letzte Anfrage und Antwort</summary>
+      <pre id="protokoll">Noch keine Anfrage gesendet.</pre>
+    </details>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

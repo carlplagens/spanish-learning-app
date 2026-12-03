@@ -1,0 +1,37 @@
+# Tests für den Server mit der VS-Code-Extension "REST Client".
+# Vorher den Server starten: npm run dev
+# Dann über einer Anfrage auf "Send Request" klicken.
+
+@basis = http://localhost:3000
+
+### 1) Gesundheitscheck – erwartet: 200 + { status, zeit }
+GET {{basis}}/api/gesundheit
+
+### 2) Wörter abfragen – erwartet: 200 + 3 Wörter
+POST {{basis}}/api/woerter
+Content-Type: application/json
+
+{
+  "niveau": "A1",
+  "thema": "Im Restaurant"
+}
+
+### 3) Fehler: falscher Pfad – erwartet: 404
+GET {{basis}}/api/gibtsnicht
+
+### 4) Fehler: Thema fehlt – erwartet: 400
+POST {{basis}}/api/woerter
+Content-Type: application/json
+
+{
+  "niveau": "A1"
+}
+
+### 5) Fehler: kaputtes JSON (Komma fehlt) – erwartet: 400
+POST {{basis}}/api/woerter
+Content-Type: application/json
+
+{
+  "niveau": "A1"
+  "thema": "Im Restaurant"
+}

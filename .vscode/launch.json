@@ -4,8 +4,8 @@
     {
       "type": "node",
       "request": "launch",
-      "name": "Server starten (hallo.js)",
-      "program": "${workspaceFolder}/src/backend/hallo.js",
+      "name": "Server starten (server.js)",
+      "program": "${workspaceFolder}/src/backend/server.js",
       "skipFiles": ["<node_internals>/**"]
     }
   ]
