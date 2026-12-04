@@ -8,6 +8,10 @@ Der PC fehlt, Ich kriege eine Einführung in das Internet danach suche ich Musik
 
 Mein PC wird eingerichtet und ich lerne ein paar Befehle in einer shell und schreibe ein Tagebuch
 
+## 5.Tag
+
+Ich habe clod die aufgaben erledigen lassen dan habe ich einen 2.Server erstellen lassen und sehr viel mit Faben Expirimentirt
+
 ## Wochenrückblick
 
 ### Was war diese Woche am interessantesten?
