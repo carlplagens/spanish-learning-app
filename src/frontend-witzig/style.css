@@ -1,19 +1,19 @@
-/* Knallige Farben: Grasgrün, Leuchtorange, Zitronengelb und Limette.
+/* Farben: Lila, Blau und Gelb.
    Hell- und Dunkelmodus folgen der Systemeinstellung. */
 :root {
   color-scheme: light dark;
-  --akzent: #22a510;          /* Grasgrün: gewählte Chips, spanische Wörter */
-  --akzent-dunkel: #157a06;
-  --knopf: #ff5a00;           /* Leuchtorange: ¡Vamos!-Knopf, Nummern */
-  --knopf-dunkel: #d14400;
-  --erfolg: #2ec416;          /* Fortschrittsbalken, „Gewusst“ */
-  --fokus: #ff2e93;           /* Rahmen bei Tastatur-Fokus */
-  --hinten: light-dark(#c6f53d, #3d5c00);   /* Rückseite der Karten */
-  --grund: light-dark(#fff6c7, #121a06);
-  --flaeche: light-dark(#ffffff, #1d2a0b);
-  --tinte: light-dark(#1a1a0f, #f7ffe6);
-  --leise: light-dark(#5c5a3f, #bfd29a);
-  --linie: light-dark(#1a1a0f, #f7ffe6);
+  --akzent: #7b2ff7;          /* Lila: gewählte Chips, spanische Wörter */
+  --akzent-dunkel: #5a16c9;
+  --knopf: #1f6fff;           /* Blau: ¡Vamos!-Knopf, Nummern */
+  --knopf-dunkel: #0b4fd1;
+  --erfolg: #1f6fff;          /* Fortschrittsbalken, „Gewusst“ */
+  --fokus: #5a16c9;           /* Rahmen bei Tastatur-Fokus */
+  --hinten: light-dark(#ffdd1f, #4a3d00);   /* Rückseite der Karten */
+  --grund: light-dark(#f3edff, #140c2b);
+  --flaeche: light-dark(#ffffff, #1f1540);
+  --tinte: light-dark(#1b1340, #f3eeff);
+  --leise: light-dark(#5d5480, #b9b0dc);
+  --linie: light-dark(#1b1340, #f3eeff);
   --schatten: 5px 5px 0 var(--linie);
   --rund: 22px;
 }
@@ -26,8 +26,8 @@ body {
   font: 17px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
   color: var(--tinte);
   background:
-    radial-gradient(circle at 8% 12%, rgb(198 245 61 / 0.55) 0 160px, transparent 161px),
-    radial-gradient(circle at 92% 30%, rgb(255 90 0 / 0.35) 0 220px, transparent 221px),
+    radial-gradient(circle at 8% 12%, rgb(255 221 31 / 0.6) 0 160px, transparent 161px),
+    radial-gradient(circle at 92% 30%, rgb(31 111 255 / 0.3) 0 220px, transparent 221px),
     var(--grund);
   display: flex;
   flex-direction: column;
@@ -133,7 +133,7 @@ legend {
   box-shadow: 3px 3px 0 var(--linie);
   transform: translate(-2px, -2px) rotate(-1deg);
 }
-.chip:has(input:checked) small { color: #e6efd2; }
+.chip:has(input:checked) small { color: #e9dcff; }
 .chip:has(input:focus-visible) { outline: 3px solid var(--fokus); outline-offset: 3px; }
 
 .los {
@@ -171,7 +171,7 @@ legend {
   margin-right: 10px;
   animation: tanzen 0.6s ease-in-out infinite alternate;
 }
-.meldung.fehler { background: light-dark(#ffc2a3, #5c1f00); }
+.meldung.fehler { background: light-dark(#f1d0ff, #4a1466); }
 
 /* ---------- Fortschritt ---------- */
 .fortschritt { margin-bottom: 24px; }
@@ -186,7 +186,7 @@ legend {
 .fuellung {
   width: 0;
   height: 100%;
-  background: repeating-linear-gradient(45deg, var(--erfolg) 0 12px, #5ee03c 12px 24px);
+  background: repeating-linear-gradient(45deg, var(--erfolg) 0 12px, #6aa8ff 12px 24px);
   transition: width 0.4s ease-out;
 }
 
@@ -271,7 +271,7 @@ legend {
 }
 
 /* Gewusst / Nochmal */
-.karte.gewusst .vorne { background: light-dark(#d9ffb3, #24470a); }
+.karte.gewusst .vorne { background: light-dark(#dbe8ff, #12305e); }
 .karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--akzent-dunkel); font-weight: 800; }
 .karte.nochmal .vorne::after { content: "↻ Kommt wieder dran"; color: var(--knopf-dunkel); font-weight: 800; }
 
@@ -335,7 +335,7 @@ kbd {
 /* ---------- Animationen ---------- */
 @keyframes wackeln { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
 @keyframes tanzen { to { transform: rotate(15deg) translateY(-3px); } }
-@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(46 196 22 / 0.3); } }
+@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(31 111 255 / 0.3); } }
 @keyframes reinfliegen { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
 @keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
 
