@@ -1,0 +1,347 @@
+/* Verspielt, warm und modern: Tomate, Safran, Oliv auf Cremeweiß.
+   Hell- und Dunkelmodus folgen der Systemeinstellung. */
+:root {
+  color-scheme: light dark;
+  --tomate: #ff4d2e;
+  --tomate-dunkel: #d63516;
+  --safran: #ffb703;
+  --oliv: #2a9d8f;
+  --lila: #6c4ab6;
+  --grund: light-dark(#fff6ea, #16121f);
+  --flaeche: light-dark(#ffffff, #221c2f);
+  --tinte: light-dark(#1f1533, #f5eefe);
+  --leise: light-dark(#6e6380, #b4a9c7);
+  --linie: light-dark(#1f1533, #f5eefe);
+  --schatten: 5px 5px 0 var(--linie);
+  --rund: 22px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 17px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+  color: var(--tinte);
+  background:
+    radial-gradient(circle at 8% 12%, rgb(255 183 3 / 0.25) 0 160px, transparent 161px),
+    radial-gradient(circle at 92% 30%, rgb(255 77 46 / 0.18) 0 220px, transparent 221px),
+    var(--grund);
+  display: flex;
+  flex-direction: column;
+}
+
+main, .kopf, .fuss {
+  width: min(1040px, 100% - 32px);
+  margin-inline: auto;
+}
+
+/* ---------- Kopf ---------- */
+.kopf { padding: 36px 0 8px; text-align: center; }
+
+h1 {
+  margin: 12px 0 4px;
+  font-size: clamp(64px, 14vw, 150px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.umgedreht {
+  display: inline-block;
+  color: var(--tomate);
+  animation: wackeln 3s ease-in-out infinite;
+}
+.punkt { color: var(--safran); }
+
+.unterzeile { margin: 12px 0 0; font-size: 20px; font-weight: 600; }
+.unterzeile small { font-weight: 400; color: var(--leise); }
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 14px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--flaeche);
+}
+.status::before {
+  content: "";
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--safran);
+}
+.status.ok::before { background: var(--oliv); animation: puls 2s infinite; }
+.status.aus::before { background: var(--tomate); }
+
+/* ---------- Formular ---------- */
+.formular {
+  margin: 32px 0 24px;
+  padding: 24px;
+  display: grid;
+  gap: 22px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 8px 8px 0 var(--linie);
+}
+
+fieldset { margin: 0; padding: 0; border: 0; }
+legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.nr {
+  display: grid;
+  place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--safran);
+  color: #1f1533;
+  font-size: 16px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.chip {
+  position: relative;
+  display: grid;
+  padding: 10px 16px;
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+  background: var(--grund);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.chip:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--linie); }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-titel { font-weight: 800; }
+.chip small { font-size: 13px; color: var(--leise); }
+
+.chip:has(input:checked) {
+  background: var(--tomate);
+  color: #fff;
+  box-shadow: 3px 3px 0 var(--linie);
+  transform: translate(-2px, -2px) rotate(-1deg);
+}
+.chip:has(input:checked) small { color: #ffe3dc; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--lila); outline-offset: 3px; }
+
+.los {
+  justify-self: start;
+  padding: 14px 30px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  color: #1f1533;
+  background: var(--safran);
+  border: 3px solid var(--linie);
+  border-radius: 999px;
+  box-shadow: var(--schatten);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.los span { display: inline-block; transition: transform 0.2s; }
+.los:hover span { transform: translateX(6px); }
+.los:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--linie); }
+.los:disabled { opacity: 0.6; cursor: wait; }
+
+/* ---------- Meldungen ---------- */
+.meldung {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+  font-weight: 600;
+  background: light-dark(#fff1c2, #3a2f12);
+}
+.meldung:empty { display: none; }
+.meldung.laedt::before {
+  content: "💃";
+  display: inline-block;
+  margin-right: 10px;
+  animation: tanzen 0.6s ease-in-out infinite alternate;
+}
+.meldung.fehler { background: light-dark(#ffe0d9, #4a1a12); }
+
+/* ---------- Fortschritt ---------- */
+.fortschritt { margin-bottom: 24px; }
+.fortschritt p { margin: 8px 0 0; font-weight: 600; }
+.balken {
+  height: 18px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  overflow: hidden;
+}
+.fuellung {
+  width: 0;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, var(--oliv) 0 12px, #36b5a6 12px 24px);
+  transition: width 0.4s ease-out;
+}
+
+/* ---------- Karten im Raster ---------- */
+.karten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 28px;
+}
+
+.karte {
+  rotate: var(--neigung);
+  animation: reinfliegen 0.45s cubic-bezier(.2, 1.4, .4, 1) var(--verzoegerung) both;
+  transition: rotate 0.2s;
+}
+.karte:hover { rotate: 0deg; }
+
+.drehen {
+  display: grid;
+  width: 100%;
+  min-height: 230px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  perspective: 1000px;
+}
+.drehen:focus-visible { outline: 3px solid var(--lila); outline-offset: 6px; border-radius: var(--rund); }
+
+.seite {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+  backface-visibility: hidden;
+  transition: transform 0.5s cubic-bezier(.4, 1.6, .5, 1);
+}
+.vorne {
+  justify-content: space-between;
+  background: var(--flaeche);
+}
+.hinten {
+  gap: 6px;
+  background: var(--safran);
+  color: #1f1533;
+  transform: rotateY(180deg);
+}
+.karte.umgedreht .vorne { transform: rotateY(-180deg); }
+.karte.umgedreht .hinten { transform: rotateY(0deg); }
+
+.wort {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--tomate);
+}
+.hinweis { font-size: 14px; color: var(--leise); }
+
+.deutsch { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.beispiel {
+  margin-top: auto;
+  padding: 10px 12px 2px;
+  border-radius: 12px 12px 0 0;
+  background: rgb(255 255 255 / 0.55);
+  font-weight: 600;
+}
+.beispiel-de {
+  padding: 0 12px 10px;
+  border-radius: 0 0 12px 12px;
+  background: rgb(255 255 255 / 0.55);
+  font-size: 15px;
+}
+
+/* Gewusst / Nochmal */
+.karte.gewusst .vorne { background: light-dark(#d6f5ef, #183b37); }
+.karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--oliv); font-weight: 800; }
+.karte.nochmal .vorne::after { content: "↻ Kommt wieder dran"; color: var(--tomate-dunkel); font-weight: 800; }
+
+.leiste { display: flex; gap: 8px; margin-top: 14px; }
+.leiste button {
+  flex: 1;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tinte);
+  background: var(--flaeche);
+  border: 2px solid var(--linie);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+.leiste button:hover { transform: translateY(-2px); }
+.leiste .sprechen { flex: 0 0 48px; }
+.leiste .gewusst-knopf:hover { background: var(--oliv); color: #fff; }
+.leiste .nochmal-knopf:hover { background: var(--tomate); color: #fff; }
+.leiste button:focus-visible { outline: 3px solid var(--lila); outline-offset: 2px; }
+
+/* ---------- Leerer Zustand ---------- */
+.leer {
+  margin: 40px 0;
+  text-align: center;
+  font-size: 18px;
+  color: var(--leise);
+}
+.leer[hidden] { display: none; }
+.leer-emoji { display: block; font-size: 56px; animation: wackeln 4s ease-in-out infinite; }
+
+/* ---------- Fuß ---------- */
+.fuss {
+  margin-top: auto;
+  padding: 40px 0 28px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--leise);
+}
+kbd {
+  padding: 1px 7px;
+  border: 2px solid var(--leise);
+  border-bottom-width: 4px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* ---------- Konfetti ---------- */
+.konfetti {
+  position: fixed;
+  top: -40px;
+  z-index: 10;
+  font-size: 28px;
+  pointer-events: none;
+  animation: fallen linear forwards;
+}
+
+/* ---------- Animationen ---------- */
+@keyframes wackeln { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+@keyframes tanzen { to { transform: rotate(15deg) translateY(-3px); } }
+@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(42 157 143 / 0.25); } }
+@keyframes reinfliegen { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
+@keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
+
+@media (max-width: 600px) {
+  .formular { padding: 18px; box-shadow: 5px 5px 0 var(--linie); }
+  .los { justify-self: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

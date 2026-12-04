@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¡Vamos! – Spanisch, aber lustig</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopf">
+    <p id="status" class="status">Weckt den Server aus der Siesta …</p>
+    <h1>
+      <span class="umgedreht">¡</span>Vamos<span class="punkt">!</span>
+    </h1>
+    <p class="unterzeile">
+      Spanisch lernen, ohne dass es wehtut.<br>
+      <small>(Nur ein bisschen. Beim Rollen des R.)</small>
+    </p>
+  </header>
+
+  <main>
+    <form id="formular" class="formular">
+      <fieldset>
+        <legend><span class="nr">1</span> Wie gut bist du?</legend>
+        <div id="niveaus" class="chips"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="nr">2</span> Worüber willst du reden?</legend>
+        <div id="themen" class="chips"></div>
+      </fieldset>
+
+      <button type="submit" id="knopf" class="los">¡Vamos! <span aria-hidden="true">→</span></button>
+    </form>
+
+    <!-- Lade- und Fehlermeldungen -->
+    <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
+
+    <!-- Fortschritt: wie viele Karten gewusst? -->
+    <div id="fortschritt" class="fortschritt" hidden>
+      <div class="balken"><div id="balken-fuellung" class="fuellung"></div></div>
+      <p id="fortschritt-text"></p>
+    </div>
+
+    <ul id="karten" class="karten"></ul>
+
+    <p id="leer" class="leer">
+      <span class="leer-emoji" aria-hidden="true">🌵</span>
+      Hier ist es noch so leer wie Madrid im August.<br>
+      Wähl oben Niveau und Thema und drück auf <strong>¡Vamos!</strong>
+    </p>
+  </main>
+
+  <footer class="fuss">
+    Hecho con ❤️ y demasiado café · Tipp: <kbd>Leertaste</kbd> dreht eine Karte um
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
