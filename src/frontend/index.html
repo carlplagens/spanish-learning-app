@@ -4,48 +4,61 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Spanisch lernen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>¡Hola! Spanisch lernen</h1>
-    <!-- GET /api/gesundheit -->
-    <p id="status" class="status">Prüfe Server …</p>
+  <header class="kopf">
+    <div class="inhalt">
+      <!-- GET /api/gesundheit -->
+      <p id="status" class="status">Prüfe Server …</p>
+      <h1><span class="umgedreht">¡</span>Hola! Spanisch lernen</h1>
+      <p class="unterzeile">Wähle Niveau und Thema und lerne neue Wörter mit Beispielsätzen.</p>
+    </div>
   </header>
 
-  <main>
+  <main class="inhalt">
     <!-- POST /api/woerter -->
-    <form id="formular">
-      <label for="niveau">Niveau</label>
-      <select id="niveau" name="niveau">
-        <option value="">– bitte wählen –</option>
-        <option>A1</option>
-        <option>A2</option>
-        <option>B1</option>
-        <option>B2</option>
-        <option>C1</option>
-        <option>C2</option>
-      </select>
+    <form id="formular" class="formular">
+      <div class="feld">
+        <label for="niveau">Niveau</label>
+        <select id="niveau" name="niveau" required>
+          <option value="A1">A1</option>
+          <option value="A2">A2</option>
+          <option value="B1">B1</option>
+          <option value="B2">B2</option>
+        </select>
+      </div>
 
-      <label for="thema">Thema</label>
-      <input id="thema" name="thema" placeholder="z. B. Im Restaurant">
+      <div class="feld">
+        <label for="thema">Thema</label>
+        <!-- Eingabefeld; die Vorschläge kommen vom Server: GET /api/themen -->
+        <input id="thema" name="thema" list="themen-vorschlaege" placeholder="z. B. Restaurant" autocomplete="off" required>
+        <datalist id="themen-vorschlaege"></datalist>
+      </div>
 
-      <button type="submit">Wörter holen</button>
+      <button type="submit" id="knopf">Neue Wörter</button>
     </form>
 
-    <!-- Fehlermeldung vom Server (z. B. 400) -->
-    <p id="fehler" class="fehler" hidden></p>
+    <!-- Meldungen: „Lade …“ und Fehler -->
+    <p id="meldung" class="meldung"></p>
 
-    <!-- Ergebnis: die Wörter als Karten -->
-    <section id="woerter" class="woerter"></section>
+    <!-- Die Wörter als Karten -->
+    <ul id="karten" class="karten"></ul>
 
     <!-- Was zwischen Browser und Server hin- und hergeht -->
-    <details>
+    <details class="protokoll">
       <summary>Letzte Anfrage und Antwort</summary>
       <pre id="protokoll">Noch keine Anfrage gesendet.</pre>
     </details>
   </main>
 
-  <script src="app.js"></script>
+  <footer class="fuss">
+    <div class="inhalt">¡Buena suerte! Viel Erfolg beim Lernen.</div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>

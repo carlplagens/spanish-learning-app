@@ -1,79 +1,270 @@
+/* Farben der spanischen Flagge: Rot und Gelb.
+   Hell- und Dunkelmodus folgen der Einstellung des Systems. */
+:root {
+  color-scheme: light dark;
+  --rot: #c60b1e;
+  --rot-dunkel: #9e0918;
+  --gelb: #ffc400;
+  --hintergrund: light-dark(#fffaf3, #17110f);
+  --flaeche: light-dark(#ffffff, #241b18);
+  --text: light-dark(#1d1413, #f6ece6);
+  --leise: light-dark(#6b5b57, #bfaea7);
+  --linie: light-dark(#eedfd3, #3a2c28);
+  --schatten: 0 1px 2px rgb(60 20 10 / 0.08), 0 8px 24px rgb(60 20 10 / 0.08);
+}
+
+* { box-sizing: border-box; }
+
 body {
-  font-family: system-ui, sans-serif;
-  max-width: 720px;
+  margin: 0;
+  font: 17px/1.55 Rubik, system-ui, sans-serif;
+  color: var(--text);
+  background: var(--hintergrund);
+}
+
+.inhalt {
+  max-width: 880px;
   margin: 0 auto;
-  padding: 24px 16px;
-  color: #1d1413;
-  background: #fff;
+  padding: 0 20px;
+}
+
+/* --- Kopfbereich: rotes Band mit gelbem Streifen wie die Flagge --- */
+.kopf {
+  background: var(--rot);
+  color: #fff;
+  padding: 28px 0 96px;
+  border-bottom: 14px solid var(--gelb);
+  position: relative;
+}
+.kopf::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -28px;
+  height: 14px;
+  background: var(--rot);
 }
 
 h1 {
-  color: #c8102e;
-  margin-bottom: 4px;
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 14px 0 8px;
+}
+.umgedreht { color: var(--gelb); }
+
+.unterzeile {
+  margin: 0;
+  font-size: 18px;
+  color: #ffe9ec;
+  max-width: 48ch;
 }
 
+/* --- Server-Status als kleine Plakette --- */
 .status {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #eee;
-  font-size: 14px;
-}
-.status.ok { background: #d9f2e3; color: #11602f; }
-.status.aus { background: #fbdde1; color: #8f0b21; }
-
-form {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px 12px;
+  display: inline-flex;
   align-items: center;
-  margin: 24px 0;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+.status::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.7;
+}
+.status.ok::before { background: #4be08a; opacity: 1; }
+.status.aus { background: #fff; color: var(--rot-dunkel); }
+.status.aus::before { background: var(--rot); opacity: 1; }
+
+/* --- Formular: weiße Karte, die über das rote Band ragt --- */
+.formular {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 14px;
+  align-items: end;
+  margin: -72px 0 28px;
+  padding: 20px;
+  background: var(--flaeche);
+  border-radius: 18px;
+  box-shadow: var(--schatten);
+  position: relative;
+  z-index: 1;
+}
+
+.feld { display: grid; gap: 6px; }
+
+label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--leise);
 }
 
 select, input, button {
   font: inherit;
-  padding: 8px 10px;
-  border: 1.5px solid #ccc;
-  border-radius: 8px;
+  min-height: 48px;
+  border-radius: 12px;
+}
+
+select {
+  width: 100%;
+  padding: 0 40px 0 14px;
+  color: var(--text);
+  background: var(--hintergrund)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c60b1e' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  border: 2px solid var(--linie);
+  appearance: none;
+  cursor: pointer;
+}
+select:hover, input:hover { border-color: var(--gelb); }
+
+input {
+  width: 100%;
+  padding: 0 14px;
+  color: var(--text);
+  background: var(--hintergrund);
+  border: 2px solid var(--linie);
 }
 
 button {
-  grid-column: 1 / -1;
-  background: #c8102e;
-  color: #fff;
+  padding: 0 26px;
   border: 0;
+  background: var(--rot);
+  color: #fff;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 4px 0 var(--rot-dunkel);
+  transition: transform 0.1s, box-shadow 0.1s;
 }
+button:hover { background: #d81124; }
+button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--rot-dunkel); }
 button:disabled { opacity: 0.6; cursor: wait; }
 
-.fehler {
-  background: #fbdde1;
-  color: #8f0b21;
-  padding: 10px 12px;
-  border-radius: 8px;
+select:focus-visible, input:focus-visible, button:focus-visible {
+  outline: 3px solid var(--gelb);
+  outline-offset: 2px;
 }
 
-.woerter {
+/* --- Meldungen: gelb für „Lade …“, rot für Fehler --- */
+.meldung {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: light-dark(#fff4cc, #3d3110);
+  font-weight: 500;
+}
+.meldung:empty { display: none; }
+.meldung.fehler {
+  background: light-dark(#fde3e6, #4a1219);
+  color: light-dark(#8f0b21, #ffc9d0);
+}
+
+/* --- Wortkarten im Raster (CSS Grid) ---
+   auto-fill: so viele Spalten wie hineinpassen, jede mindestens 260px breit */
+.karten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
 }
 
 .karte {
-  border: 1.5px solid #ead9cc;
-  border-left: 6px solid #f5b400;
-  border-radius: 10px;
-  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px 18px;
+  background: var(--flaeche);
+  border-radius: 18px;
+  border-top: 8px solid var(--gelb);
+  box-shadow: var(--schatten);
+  animation: auftauchen 0.35s ease-out both;
 }
-.karte h2 { margin: 0; color: #c8102e; font-size: 20px; }
-.karte .deutsch { margin: 2px 0 8px; font-weight: 600; }
-.karte .beispiel { margin: 0; }
-.karte .beispiel-deutsch { margin: 0; color: #6b5b57; }
+.karte:nth-child(2) { animation-delay: 0.06s; }
+.karte:nth-child(3) { animation-delay: 0.12s; }
+.karte:nth-child(4) { animation-delay: 0.18s; }
 
-details { margin-top: 24px; }
+.karte h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: light-dark(var(--rot), #ff6b78);
+}
+
+.karte .deutsch {
+  margin: 4px 0 16px;
+  font-weight: 500;
+  color: var(--leise);
+}
+
+.karte .beispiel {
+  margin: auto 0 0;
+  padding: 12px 14px 4px;
+  border-radius: 12px 12px 0 0;
+  background: light-dark(#fff6dd, #33281a);
+  font-weight: 500;
+}
+.karte .beispiel-deutsch {
+  margin: 0;
+  padding: 0 14px 12px;
+  border-radius: 0 0 12px 12px;
+  background: light-dark(#fff6dd, #33281a);
+  color: var(--leise);
+  font-size: 15px;
+}
+
+@keyframes auftauchen {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+/* --- Protokoll für Entwickler --- */
+.protokoll {
+  margin-top: 36px;
+  border: 2px dashed var(--linie);
+  border-radius: 14px;
+  padding: 4px 16px;
+}
+.protokoll summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 700;
+  color: var(--leise);
+}
 pre {
-  background: #f6f1ec;
-  padding: 12px;
-  border-radius: 8px;
-  overflow-x: auto;
+  margin: 0 0 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: light-dark(#f6f1ec, #120d0b);
   font-size: 13px;
+  overflow-x: auto;
+}
+
+.fuss {
+  margin-top: 48px;
+  padding: 24px 0;
+  border-top: 6px solid var(--gelb);
+  background: var(--rot);
+  color: #fff;
+  font-weight: 500;
+}
+
+/* --- Handy: Formular untereinander --- */
+@media (max-width: 640px) {
+  .formular { grid-template-columns: 1fr; }
+  .kopf { padding-bottom: 88px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karte { animation: none; }
+  button { transition: none; }
 }

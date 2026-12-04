@@ -14,3 +14,14 @@ Das OSI-Modell teilt die Kommunikation im Netzwerk in 7 Schichten auf. Jede Schi
 | 3 | Vermittlungsschicht / Network Layer | Findet den Weg (Routing) durch das Netzwerk mit IP-Adressen. | IP, Router | Paket |
 | 2 | Sicherungsschicht / Data Link Layer | Überträgt Daten fehlerfrei zum nächsten Gerät im lokalen Netz mit MAC-Adressen. | Ethernet, WLAN, Switch | Frame (Rahmen) |
 | 1 | Bitübertragungsschicht / Physical Layer | Überträgt die einzelnen Bits als Signale über Kabel oder Funk. | Netzwerkkabel, Glasfaser, Hub | Bit |
+
+## Beispiele aus meinem Projekt (Spanisch-Lern-App)
+
+Was passiert, wenn ich auf „Neue Wörter“ klicke?
+
+| Nr. | Schicht | Beispiel aus meinem Projekt |
+|-----|---------|-----------------------------|
+| 7 | Anwendung | Der Browser schickt die HTTP-Anfrage `POST /api/woerter`, und der Express-Server antwortet mit Status `200` (oder `400` bei Fehlern). |
+| 6 | Darstellung | Die Daten werden als **JSON** verpackt: `{"niveau":"A1","thema":"Restaurant"}`. Der Text ist in **UTF-8** kodiert, deshalb klappen auch `ñ` und `¿`. |
+| 4 | Transport | Die Anfrage läuft über **TCP** an **Port 3000**, auf dem mein Server lauscht (`app.listen(3000)`). |
+| 3 | Vermittlung | Die **IP-Adresse** ist `127.0.0.1` (`localhost`). Das Paket verlässt meinen Computer gar nicht, weil Browser und Server auf demselben Rechner laufen. |
