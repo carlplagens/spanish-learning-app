@@ -1,19 +1,19 @@
-/* Farben „Olivenhain“: Olivgrün, Terrakotta und Creme.
+/* Knallige Farben: Grasgrün, Leuchtorange, Zitronengelb und Limette.
    Hell- und Dunkelmodus folgen der Systemeinstellung. */
 :root {
   color-scheme: light dark;
-  --akzent: #5b7a2b;          /* Olivgrün: gewählte Chips, spanische Wörter */
-  --akzent-dunkel: #445c1e;
-  --knopf: #c8643b;           /* Terrakotta: ¡Vamos!-Knopf, Nummern */
-  --knopf-dunkel: #9c4a28;
-  --erfolg: #7f9c3c;          /* Fortschrittsbalken, „Gewusst“ */
-  --fokus: #9c4a28;           /* Rahmen bei Tastatur-Fokus */
-  --hinten: light-dark(#e3ebc8, #34401f);   /* Rückseite der Karten */
-  --grund: light-dark(#f8f3e6, #1a1c14);
-  --flaeche: light-dark(#fffdf7, #24271c);
-  --tinte: light-dark(#2b2a1f, #f1eedf);
-  --leise: light-dark(#6f6b55, #b5b19a);
-  --linie: light-dark(#2b2a1f, #f1eedf);
+  --akzent: #22a510;          /* Grasgrün: gewählte Chips, spanische Wörter */
+  --akzent-dunkel: #157a06;
+  --knopf: #ff5a00;           /* Leuchtorange: ¡Vamos!-Knopf, Nummern */
+  --knopf-dunkel: #d14400;
+  --erfolg: #2ec416;          /* Fortschrittsbalken, „Gewusst“ */
+  --fokus: #ff2e93;           /* Rahmen bei Tastatur-Fokus */
+  --hinten: light-dark(#c6f53d, #3d5c00);   /* Rückseite der Karten */
+  --grund: light-dark(#fff6c7, #121a06);
+  --flaeche: light-dark(#ffffff, #1d2a0b);
+  --tinte: light-dark(#1a1a0f, #f7ffe6);
+  --leise: light-dark(#5c5a3f, #bfd29a);
+  --linie: light-dark(#1a1a0f, #f7ffe6);
   --schatten: 5px 5px 0 var(--linie);
   --rund: 22px;
 }
@@ -26,8 +26,8 @@ body {
   font: 17px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
   color: var(--tinte);
   background:
-    radial-gradient(circle at 8% 12%, rgb(91 122 43 / 0.16) 0 160px, transparent 161px),
-    radial-gradient(circle at 92% 30%, rgb(200 100 59 / 0.14) 0 220px, transparent 221px),
+    radial-gradient(circle at 8% 12%, rgb(198 245 61 / 0.55) 0 160px, transparent 161px),
+    radial-gradient(circle at 92% 30%, rgb(255 90 0 / 0.35) 0 220px, transparent 221px),
     var(--grund);
   display: flex;
   flex-direction: column;
@@ -162,7 +162,7 @@ legend {
   border: 2px solid var(--linie);
   border-radius: 16px;
   font-weight: 600;
-  background: light-dark(#efe9cf, #33331f);
+  background: light-dark(#ffe94d, #4a4200);
 }
 .meldung:empty { display: none; }
 .meldung.laedt::before {
@@ -171,7 +171,7 @@ legend {
   margin-right: 10px;
   animation: tanzen 0.6s ease-in-out infinite alternate;
 }
-.meldung.fehler { background: light-dark(#f6ddd0, #45231a); }
+.meldung.fehler { background: light-dark(#ffc2a3, #5c1f00); }
 
 /* ---------- Fortschritt ---------- */
 .fortschritt { margin-bottom: 24px; }
@@ -186,7 +186,7 @@ legend {
 .fuellung {
   width: 0;
   height: 100%;
-  background: repeating-linear-gradient(45deg, var(--erfolg) 0 12px, #93ae52 12px 24px);
+  background: repeating-linear-gradient(45deg, var(--erfolg) 0 12px, #5ee03c 12px 24px);
   transition: width 0.4s ease-out;
 }
 
@@ -271,8 +271,8 @@ legend {
 }
 
 /* Gewusst / Nochmal */
-.karte.gewusst .vorne { background: light-dark(#edf3dc, #2a3519); }
-.karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--erfolg); font-weight: 800; }
+.karte.gewusst .vorne { background: light-dark(#d9ffb3, #24470a); }
+.karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--akzent-dunkel); font-weight: 800; }
 .karte.nochmal .vorne::after { content: "↻ Kommt wieder dran"; color: var(--knopf-dunkel); font-weight: 800; }
 
 .leiste { display: flex; gap: 8px; margin-top: 14px; }
@@ -335,7 +335,7 @@ kbd {
 /* ---------- Animationen ---------- */
 @keyframes wackeln { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
 @keyframes tanzen { to { transform: rotate(15deg) translateY(-3px); } }
-@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(91 122 43 / 0.25); } }
+@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(46 196 22 / 0.3); } }
 @keyframes reinfliegen { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
 @keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
 
