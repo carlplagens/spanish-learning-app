@@ -1,17 +1,19 @@
-/* Verspielt, warm und modern: Tomate, Safran, Oliv auf Cremeweiß.
+/* Farben „Olivenhain“: Olivgrün, Terrakotta und Creme.
    Hell- und Dunkelmodus folgen der Systemeinstellung. */
 :root {
   color-scheme: light dark;
-  --tomate: #ff4d2e;
-  --tomate-dunkel: #d63516;
-  --safran: #ffb703;
-  --oliv: #2a9d8f;
-  --lila: #6c4ab6;
-  --grund: light-dark(#fff6ea, #16121f);
-  --flaeche: light-dark(#ffffff, #221c2f);
-  --tinte: light-dark(#1f1533, #f5eefe);
-  --leise: light-dark(#6e6380, #b4a9c7);
-  --linie: light-dark(#1f1533, #f5eefe);
+  --akzent: #5b7a2b;          /* Olivgrün: gewählte Chips, spanische Wörter */
+  --akzent-dunkel: #445c1e;
+  --knopf: #c8643b;           /* Terrakotta: ¡Vamos!-Knopf, Nummern */
+  --knopf-dunkel: #9c4a28;
+  --erfolg: #7f9c3c;          /* Fortschrittsbalken, „Gewusst“ */
+  --fokus: #9c4a28;           /* Rahmen bei Tastatur-Fokus */
+  --hinten: light-dark(#e3ebc8, #34401f);   /* Rückseite der Karten */
+  --grund: light-dark(#f8f3e6, #1a1c14);
+  --flaeche: light-dark(#fffdf7, #24271c);
+  --tinte: light-dark(#2b2a1f, #f1eedf);
+  --leise: light-dark(#6f6b55, #b5b19a);
+  --linie: light-dark(#2b2a1f, #f1eedf);
   --schatten: 5px 5px 0 var(--linie);
   --rund: 22px;
 }
@@ -24,8 +26,8 @@ body {
   font: 17px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
   color: var(--tinte);
   background:
-    radial-gradient(circle at 8% 12%, rgb(255 183 3 / 0.25) 0 160px, transparent 161px),
-    radial-gradient(circle at 92% 30%, rgb(255 77 46 / 0.18) 0 220px, transparent 221px),
+    radial-gradient(circle at 8% 12%, rgb(91 122 43 / 0.16) 0 160px, transparent 161px),
+    radial-gradient(circle at 92% 30%, rgb(200 100 59 / 0.14) 0 220px, transparent 221px),
     var(--grund);
   display: flex;
   flex-direction: column;
@@ -48,10 +50,10 @@ h1 {
 }
 .umgedreht {
   display: inline-block;
-  color: var(--tomate);
+  color: var(--akzent);
   animation: wackeln 3s ease-in-out infinite;
 }
-.punkt { color: var(--safran); }
+.punkt { color: var(--knopf); }
 
 .unterzeile { margin: 12px 0 0; font-size: 20px; font-weight: 600; }
 .unterzeile small { font-weight: 400; color: var(--leise); }
@@ -72,10 +74,10 @@ h1 {
   content: "";
   width: 10px; height: 10px;
   border-radius: 50%;
-  background: var(--safran);
+  background: var(--knopf);
 }
-.status.ok::before { background: var(--oliv); animation: puls 2s infinite; }
-.status.aus::before { background: var(--tomate); }
+.status.ok::before { background: var(--erfolg); animation: puls 2s infinite; }
+.status.aus::before { background: var(--akzent); }
 
 /* ---------- Formular ---------- */
 .formular {
@@ -103,8 +105,8 @@ legend {
   place-items: center;
   width: 32px; height: 32px;
   border-radius: 50%;
-  background: var(--safran);
-  color: #1f1533;
+  background: var(--knopf);
+  color: #fff;
   font-size: 16px;
 }
 
@@ -126,13 +128,13 @@ legend {
 .chip small { font-size: 13px; color: var(--leise); }
 
 .chip:has(input:checked) {
-  background: var(--tomate);
+  background: var(--akzent);
   color: #fff;
   box-shadow: 3px 3px 0 var(--linie);
   transform: translate(-2px, -2px) rotate(-1deg);
 }
-.chip:has(input:checked) small { color: #ffe3dc; }
-.chip:has(input:focus-visible) { outline: 3px solid var(--lila); outline-offset: 3px; }
+.chip:has(input:checked) small { color: #e6efd2; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--fokus); outline-offset: 3px; }
 
 .los {
   justify-self: start;
@@ -140,8 +142,8 @@ legend {
   font: inherit;
   font-size: 22px;
   font-weight: 800;
-  color: #1f1533;
-  background: var(--safran);
+  color: #fff;
+  background: var(--knopf);
   border: 3px solid var(--linie);
   border-radius: 999px;
   box-shadow: var(--schatten);
@@ -160,7 +162,7 @@ legend {
   border: 2px solid var(--linie);
   border-radius: 16px;
   font-weight: 600;
-  background: light-dark(#fff1c2, #3a2f12);
+  background: light-dark(#efe9cf, #33331f);
 }
 .meldung:empty { display: none; }
 .meldung.laedt::before {
@@ -169,7 +171,7 @@ legend {
   margin-right: 10px;
   animation: tanzen 0.6s ease-in-out infinite alternate;
 }
-.meldung.fehler { background: light-dark(#ffe0d9, #4a1a12); }
+.meldung.fehler { background: light-dark(#f6ddd0, #45231a); }
 
 /* ---------- Fortschritt ---------- */
 .fortschritt { margin-bottom: 24px; }
@@ -184,7 +186,7 @@ legend {
 .fuellung {
   width: 0;
   height: 100%;
-  background: repeating-linear-gradient(45deg, var(--oliv) 0 12px, #36b5a6 12px 24px);
+  background: repeating-linear-gradient(45deg, var(--erfolg) 0 12px, #93ae52 12px 24px);
   transition: width 0.4s ease-out;
 }
 
@@ -218,7 +220,7 @@ legend {
   cursor: pointer;
   perspective: 1000px;
 }
-.drehen:focus-visible { outline: 3px solid var(--lila); outline-offset: 6px; border-radius: var(--rund); }
+.drehen:focus-visible { outline: 3px solid var(--fokus); outline-offset: 6px; border-radius: var(--rund); }
 
 .seite {
   grid-area: 1 / 1;
@@ -237,8 +239,8 @@ legend {
 }
 .hinten {
   gap: 6px;
-  background: var(--safran);
-  color: #1f1533;
+  background: var(--hinten);
+  color: var(--tinte);
   transform: rotateY(180deg);
 }
 .karte.umgedreht .vorne { transform: rotateY(-180deg); }
@@ -249,7 +251,7 @@ legend {
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.02em;
-  color: var(--tomate);
+  color: var(--akzent);
 }
 .hinweis { font-size: 14px; color: var(--leise); }
 
@@ -258,20 +260,20 @@ legend {
   margin-top: auto;
   padding: 10px 12px 2px;
   border-radius: 12px 12px 0 0;
-  background: rgb(255 255 255 / 0.55);
+  background: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.2));
   font-weight: 600;
 }
 .beispiel-de {
   padding: 0 12px 10px;
   border-radius: 0 0 12px 12px;
-  background: rgb(255 255 255 / 0.55);
+  background: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.2));
   font-size: 15px;
 }
 
 /* Gewusst / Nochmal */
-.karte.gewusst .vorne { background: light-dark(#d6f5ef, #183b37); }
-.karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--oliv); font-weight: 800; }
-.karte.nochmal .vorne::after { content: "↻ Kommt wieder dran"; color: var(--tomate-dunkel); font-weight: 800; }
+.karte.gewusst .vorne { background: light-dark(#edf3dc, #2a3519); }
+.karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--erfolg); font-weight: 800; }
+.karte.nochmal .vorne::after { content: "↻ Kommt wieder dran"; color: var(--knopf-dunkel); font-weight: 800; }
 
 .leiste { display: flex; gap: 8px; margin-top: 14px; }
 .leiste button {
@@ -289,9 +291,9 @@ legend {
 }
 .leiste button:hover { transform: translateY(-2px); }
 .leiste .sprechen { flex: 0 0 48px; }
-.leiste .gewusst-knopf:hover { background: var(--oliv); color: #fff; }
-.leiste .nochmal-knopf:hover { background: var(--tomate); color: #fff; }
-.leiste button:focus-visible { outline: 3px solid var(--lila); outline-offset: 2px; }
+.leiste .gewusst-knopf:hover { background: var(--erfolg); color: #fff; }
+.leiste .nochmal-knopf:hover { background: var(--knopf); color: #fff; }
+.leiste button:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
 
 /* ---------- Leerer Zustand ---------- */
 .leer {
@@ -333,7 +335,7 @@ kbd {
 /* ---------- Animationen ---------- */
 @keyframes wackeln { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
 @keyframes tanzen { to { transform: rotate(15deg) translateY(-3px); } }
-@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(42 157 143 / 0.25); } }
+@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(91 122 43 / 0.25); } }
 @keyframes reinfliegen { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
 @keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
 
