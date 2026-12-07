@@ -323,6 +323,136 @@ kbd {
   font-weight: 700;
 }
 
+/* ---------- Navigation ---------- */
+.navi {
+  width: min(1040px, 100% - 32px);
+  margin: 16px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.navi a {
+  padding: 8px 18px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--tinte);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.navi a:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--linie); }
+.navi a[aria-current="page"] { background: var(--akzent); color: #fff; }
+.navi a:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
+
+/* ---------- Seite „Wortlisten“ ---------- */
+.titel-klein { font-size: clamp(52px, 10vw, 96px); }
+
+.werkzeuge {
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+}
+.schalter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.schalter input { width: 22px; height: 22px; accent-color: var(--akzent); cursor: pointer; }
+.schalter input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .thema {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--akzent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.suchfeld { display: grid; gap: 8px; font-size: 20px; font-weight: 800; }
+.suchfeld input {
+  min-height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+}
+.suchfeld input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+#verdecken[aria-pressed="true"] { background: var(--akzent); color: #fff; }
+
+.listen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.liste {
+  padding: 20px 22px 12px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+  rotate: -0.6deg;
+  transition: rotate 0.2s;
+}
+.liste:nth-child(2) { rotate: 0.5deg; }
+.liste:hover { rotate: 0deg; }
+.liste h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 8px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--akzent);
+}
+.liste .anzahl { font-size: 14px; font-weight: 600; color: var(--leise); }
+.liste ul { list-style: none; margin: 0; padding: 0; }
+.liste li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 2px dashed light-dark(#ecd9c6, #4a2e28);
+}
+.liste .es { font-weight: 800; }
+.liste .zusatz { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--leise); }
+.liste .de {
+  padding: 2px 8px;
+  margin: -2px -8px;
+  font: inherit;
+  text-align: left;
+  color: var(--tinte);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: default;
+}
+.verdeckt .de { cursor: pointer; }
+.verdeckt .de:not(.offen) {
+  color: transparent;
+  background: var(--hinten);
+  user-select: none;
+}
+.verdeckt .de:not(.offen):hover { background: var(--knopf); }
+.verdeckt .de.offen { background: light-dark(#ffe3e5, #3d0d10); }
+.liste .de:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.kein-treffer { display: block !important; color: var(--leise); font-weight: 600; }
+
+.merk { margin: 28px 0 0; text-align: center; color: var(--leise); }
+
 /* ---------- Konfetti ---------- */
 .konfetti {
   position: fixed;
@@ -343,6 +473,7 @@ kbd {
 @media (max-width: 600px) {
   .formular { padding: 18px; box-shadow: 5px 5px 0 var(--linie); }
   .los { justify-self: stretch; }
+  .werkzeuge { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
