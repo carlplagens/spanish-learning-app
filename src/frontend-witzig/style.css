@@ -156,6 +156,19 @@ legend {
 .los:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--linie); }
 .los:disabled { opacity: 0.6; cursor: wait; }
 
+/* ---------- Sprechtempo (Schieberegler) ---------- */
+.tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 24px;
+  font-weight: 700;
+}
+.tempo input { flex: 0 1 220px; accent-color: var(--akzent); cursor: pointer; }
+.tempo input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 4px; }
+.tempo output { min-width: 4ch; font-variant-numeric: tabular-nums; color: var(--akzent); }
+
 /* ---------- Meldungen ---------- */
 .meldung {
   margin: 0 0 20px;
@@ -292,6 +305,8 @@ legend {
 }
 .leiste button:hover { transform: translateY(-2px); }
 .leiste .sprechen { flex: 0 0 48px; }
+/* Leuchtet gelb, solange vorgelesen wird: so sieht man, ob die Sprachausgabe läuft */
+.leiste .sprechen.spricht { background: var(--knopf); animation: puls 1s infinite; }
 .leiste .gewusst-knopf:hover { background: var(--erfolg); color: #fff; }
 .leiste .nochmal-knopf:hover { background: var(--knopf); color: var(--knopf-text); }
 .leiste button:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }

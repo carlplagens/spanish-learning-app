@@ -98,7 +98,7 @@ async function holeWoerter(event) {
   knopf.disabled = true;
   meldung.className = "meldung laedt";
   meldung.textContent = zufall(LADE_SPRUECHE);
-  karten.innerHTML = "";
+  karten.replaceChildren(); // leeren ohne innerHTML
   leer.hidden = true;
   document.getElementById("fortschritt").hidden = true;
 
@@ -130,38 +130,39 @@ async function holeWoerter(event) {
 
 // --- Eine Lernkarte: vorne Spanisch, hinten Deutsch + Beispiel ---
 function baueKarte(wort, index) {
-  const li = document.createElement("li");
-  li.className = "karte";
+  const li = element("li", "", "karte");
   li.style.setProperty("--neigung", `${[-1.5, 1, -0.5, 1.5][index % 4]}deg`);
   li.style.setProperty("--verzoegerung", `${index * 80}ms`);
 
   // Der ganze Kartenkörper ist ein Knopf zum Umdrehen
-  const drehen = document.createElement("button");
+  const drehen = element("button", "", "drehen");
   drehen.type = "button";
-  drehen.className = "drehen";
   drehen.setAttribute("aria-label", `Karte „${wort.spanisch}“ umdrehen`);
 
-  const vorne = element("span", "seite vorne");
+  const vorne = element("span", "", "seite vorne");
   vorne.append(
-    element("span", "wort", wort.spanisch),
-    element("span", "hinweis", "Tippen zum Umdrehen ↻"),
+    element("span", wort.spanisch, "wort"),
+    element("span", "Tippen zum Umdrehen ↻", "hinweis"),
   );
 
-  const hinten = element("span", "seite hinten");
+  // Rückseite: spanisches Wort groß, darunter Übersetzung, Beispielsatz und dessen Übersetzung
+  const hinten = element("span", "", "seite hinten");
   hinten.append(
-    element("span", "deutsch", wort.deutsch),
-    element("span", "beispiel", wort.beispiel),
-    element("span", "beispiel-de", wort.beispiel_deutsch),
+    element("span", wort.spanisch, "wort"),
+    element("span", wort.deutsch, "deutsch"),
+    element("span", wort.beispiel, "beispiel"),
+    element("span", wort.beispiel_deutsch, "beispiel-de"),
   );
 
   drehen.append(vorne, hinten);
   drehen.addEventListener("click", () => li.classList.toggle("umgedreht"));
 
   // Leiste unter der Karte
-  const leiste = element("div", "leiste");
+  const leiste = element("div", "", "leiste");
 
-  const sprechen = knopfMit("🔊", "Vorlesen", "sprechen");
-  sprechen.addEventListener("click", () => vorlesen(wort.spanisch));
+  // 🔊 liest erst das Wort, dann den Beispielsatz
+  const sprechen = knopfMit("🔊", "Wort und Beispielsatz vorlesen", "sprechen");
+  sprechen.addEventListener("click", () => vorlesen(`${wort.spanisch}. ${wort.beispiel ?? ""}`, sprechen));
 
   const gewusst = knopfMit("✓ Gewusst", "Gewusst", "gewusst-knopf");
   gewusst.addEventListener("click", () => bewerte(li, "gewusst"));
@@ -199,16 +200,66 @@ function aktualisiereFortschritt() {
   }
 }
 
-// --- Vorlesen mit der eingebauten Sprachausgabe des Browsers ---
-function vorlesen(text) {
+// --- Vorlesen mit der Web Speech API (Sprachausgabe des Browsers) ---
+// Spanische Stimme suchen: zuerst es-ES (Spanien), sonst irgendeine spanische
+function spanischeStimme() {
+  const stimmen = speechSynthesis.getVoices();
+  return stimmen.find((s) => s.lang === "es-ES") ?? stimmen.find((s) => s.lang.startsWith("es")) ?? null;
+}
+// Chrome lädt die Stimmen erst nach und nach: einmal anstoßen
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+
+// --- Bonus: Schieberegler für das Sprechtempo (0,5 bis 1,2), wird im Browser gemerkt ---
+const tempo = document.getElementById("tempo");
+const tempoAnzeige = document.getElementById("tempo-wert");
+tempo.value = localStorage.getItem("sprechtempo") ?? "0.85"; // Standard: etwas langsamer als normal
+function zeigeTempo() {
+  tempoAnzeige.textContent = `${Number(tempo.value).toFixed(2).replace(".", ",")}×`;
+}
+tempo.addEventListener("input", () => {
+  localStorage.setItem("sprechtempo", tempo.value);
+  zeigeTempo();
+});
+zeigeTempo();
+
+let aktuellerSatz = null; // Verweis behalten, sonst räumt Chrome den Satz manchmal zu früh weg
+
+// knopf (optional): der 🔊-Knopf, er leuchtet, solange gesprochen wird
+function vorlesen(text, knopf, ohneStimme = false) {
   if (!("speechSynthesis" in window)) {
     zeigeFehler("Dein Browser ist leider stumm wie ein Fisch. 🐟");
     return;
   }
-  speechSynthesis.cancel();
+  speechSynthesis.cancel(); // was gerade läuft, abbrechen
+  speechSynthesis.resume(); // Chrome bleibt sonst manchmal in „Pause“ hängen
+
   const satz = new SpeechSynthesisUtterance(text);
   satz.lang = "es-ES";
-  satz.rate = 0.9;
+  satz.rate = Number(tempo.value); // vom Schieberegler, 1 = normal
+  const stimme = ohneStimme ? null : spanischeStimme();
+  if (stimme) satz.voice = stimme;
+  aktuellerSatz = satz;
+
+  let gestartet = false;
+  satz.onstart = () => {
+    gestartet = true;
+    knopf?.classList.add("spricht");
+  };
+  satz.onend = () => knopf?.classList.remove("spricht");
+  satz.onerror = (event) => {
+    knopf?.classList.remove("spricht");
+    if (event.error === "canceled" || event.error === "interrupted") return; // neuer Klick, kein Fehler
+    // Online-Stimme (z. B. „Google español“) kaputt? Einmal mit der Standardstimme versuchen
+    if (stimme && !stimme.localService) return vorlesen(text, knopf, true);
+    zeigeFehler(`Die Sprachausgabe hat nicht geklappt (${event.error}). Bist du online? Die spanischen Stimmen von Chrome brauchen Internet.`);
+  };
+  // Startet nach 4 Sekunden nichts, Bescheid geben statt still zu bleiben
+  setTimeout(() => {
+    if (!gestartet && aktuellerSatz === satz) {
+      zeigeFehler("Die Sprachausgabe startet nicht. Lade die Seite neu und versuch es noch einmal.");
+    }
+  }, 4000);
+
   speechSynthesis.speak(satz);
 }
 
@@ -217,7 +268,7 @@ function konfetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const teile = ["🎉", "💃", "🌶️", "🍊", "⭐", "🥳"];
   for (let i = 0; i < 40; i++) {
-    const stueck = element("span", "konfetti", zufall(teile));
+    const stueck = element("span", zufall(teile), "konfetti");
     stueck.style.left = `${Math.random() * 100}vw`;
     stueck.style.animationDelay = `${Math.random() * 0.6}s`;
     stueck.style.animationDuration = `${1.8 + Math.random() * 1.4}s`;
@@ -227,16 +278,17 @@ function konfetti() {
 }
 
 // --- Kleine Helfer ---
-// textContent statt innerHTML, damit Text vom Server nie als HTML ausgeführt wird.
-function element(tag, klasse, text) {
+// element(tag, text, klasse): baut ein Element, Text IMMER über textContent.
+// So wird z. B. "<img src=x onerror=…>" nur angezeigt und nie als HTML ausgeführt (Schutz vor XSS).
+function element(tag, text = "", klasse = "") {
   const el = document.createElement(tag);
-  el.className = klasse;
-  if (text !== undefined) el.textContent = text;
+  el.textContent = text ?? "";
+  if (klasse) el.className = klasse;
   return el;
 }
 
 function knopfMit(text, label, klasse) {
-  const b = element("button", klasse, text);
+  const b = element("button", text, klasse);
   b.type = "button";
   b.setAttribute("aria-label", label);
   return b;
