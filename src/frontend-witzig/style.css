@@ -402,11 +402,9 @@ kbd {
   border: 3px solid var(--linie);
   border-radius: var(--rund);
   box-shadow: var(--schatten);
-  rotate: -0.6deg;
-  transition: rotate 0.2s;
+  /* Keine Schräglage: Die Listen sind sehr lang, ein gedrehter Kasten
+     lässt die Seite beim Scrollen ruckeln. */
 }
-.liste:nth-child(2) { rotate: 0.5deg; }
-.liste:hover { rotate: 0deg; }
 .liste h2 {
   display: flex;
   justify-content: space-between;
@@ -449,7 +447,65 @@ kbd {
 .verdeckt .de:not(.offen):hover { background: var(--knopf); }
 .verdeckt .de.offen { background: light-dark(#ffe3e5, #3d0d10); }
 .liste .de:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
-.kein-treffer { display: block !important; color: var(--leise); font-weight: 600; }
+.liste li[hidden] { display: none; }
+.liste li.kein-treffer { display: block; color: var(--leise); font-weight: 600; }
+.liste li.kein-treffer[hidden] { display: none; }
+
+/* Konjugation bei Verben */
+.liste .formen-knopf {
+  margin-left: 6px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.liste .formen-knopf:hover { background: var(--knopf-dunkel); }
+.liste .formen-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .formen {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: light-dark(#fff3c4, #3a2c00);
+  font-size: 15px;
+}
+/* Plural und Steigerung: zwei Spalten, Beschriftung und Form */
+.liste .formen.tabelle { grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; }
+.liste .formen.tabelle .form { font-weight: 600; }
+.liste .formen[hidden] { display: none; }
+.liste .formen-notiz { grid-column: 1 / -1; margin: 0; font-size: 14px; font-weight: 600; }
+.liste .zeit h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; color: var(--akzent); }
+.liste .zeit h3 small { display: block; font-size: 12px; font-weight: 400; color: var(--leise); }
+.liste .person { font-size: 13px; color: var(--leise); }
+
+/* Pfeil „20 weitere“ unter jeder Liste */
+.liste .mehr {
+  display: block;
+  width: 100%;
+  margin: 4px 0 6px;
+  padding: 10px;
+  font: inherit;
+  font-weight: 800;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+}
+/* Beim Darüberfahren nur die Farbe ändern, nichts verschieben:
+   Bewegte Elemente unter der Maus lassen die Seite wackeln. */
+.liste .mehr:hover { background: var(--knopf-dunkel); }
+.liste .mehr[hidden] { display: none; }
+.liste .mehr:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
 
 .merk { margin: 28px 0 0; text-align: center; color: var(--leise); }
 
