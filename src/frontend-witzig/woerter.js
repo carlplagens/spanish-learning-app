@@ -18,6 +18,7 @@ function sortierWort(spanisch) {
   return spanisch.replace(/^(el|la|los|las) /, "");
 }
 for (const liste of listen) {
+  if (liste.sortieren === false) continue; // z. B. Zahlen in Zahlenreihenfolge lassen
   liste.woerter.sort((a, b) => sortierWort(a[0]).localeCompare(sortierWort(b[0]), "es"));
 }
 
@@ -45,11 +46,32 @@ const SCHRITT = 20;
 
 // Alle Zeilen nur EINMAL bauen. Beim Suchen werden sie nur noch
 // ein- und ausgeblendet; das Neubauen von ~500 Zeilen ließ die Seite ruckeln.
+// Sprungleiste über den Listen: ein Link pro Wortart
+const sprungleiste = baue("nav", "sprungleiste");
+sprungleiste.setAttribute("aria-label", "Wortarten");
+bereich.before(sprungleiste);
+const kennung = (titel) => "liste-" + vereinfache(titel);
+
+// Knopf am Anfang der Sprungleiste: alle Listen zu- bzw. aufklappen
+const alleFalten = baue("button", "alle-falten");
+alleFalten.type = "button";
+sprungleiste.append(alleFalten);
+
 const gebaut = listen.map((liste) => {
   const karte = baue("section", "liste");
-  const kopf = baue("h2", "", liste.titel);
+  karte.id = kennung(liste.titel);
+  const sprung = baue("a", "", `${liste.titel} (${liste.woerter.length})`);
+  sprung.href = `#${karte.id}`;
+  sprungleiste.append(sprung);
+
+  // Überschrift ist ein Knopf: Klick klappt die Liste zu oder auf
+  const kopf = baue("h2");
+  const falten = baue("button", "falt-knopf", liste.titel);
+  falten.type = "button";
+  falten.setAttribute("aria-expanded", "true");
+  falten.append(baue("span", "pfeil", "▴"));
   const anzahl = baue("span", "anzahl");
-  kopf.append(anzahl);
+  kopf.append(falten, anzahl);
   karte.append(kopf);
 
   const ul = baue("ul");
@@ -86,13 +108,47 @@ const gebaut = listen.map((liste) => {
 
   karte.append(ul, mehr);
   bereich.append(karte);
-  const eintrag = { gesamt: liste.woerter.length, anzahl, zeilen, keinTreffer, mehr, grenze: SCHRITT };
+  const eintrag = { gesamt: liste.woerter.length, anzahl, zeilen, keinTreffer, mehr, grenze: SCHRITT, karte, falten };
+  falten.addEventListener("click", () => {
+    const oeffnen = karte.classList.contains("zu");
+    setzeOffen(eintrag, oeffnen);
+    falten.focus(); // nach dem Umsortieren bleibt die Tastatur auf dem Knopf
+    if (oeffnen) karte.scrollIntoView({ block: "start" }); // aufgeklappte Liste steht jetzt weiter unten
+  });
+  sprung.addEventListener("click", () => setzeOffen(eintrag, true)); // Springen klappt die Liste auf
   mehr.addEventListener("click", () => {
     eintrag.grenze += SCHRITT;
     zeigeListen();
   });
   return eintrag;
 });
+
+// Eine Liste auf- oder zuklappen
+function setzeOffen(eintrag, offen) {
+  eintrag.karte.classList.toggle("zu", !offen);
+  eintrag.falten.setAttribute("aria-expanded", offen);
+  eintrag.falten.querySelector(".pfeil").textContent = offen ? "▴" : "▾";
+  ordneListen();
+  beschrifteAlleFalten();
+}
+
+// Geschlossene Listen oben, offene darunter; innerhalb jeweils die feste Reihenfolge
+function ordneListen() {
+  const zu = gebaut.filter((eintrag) => eintrag.karte.classList.contains("zu"));
+  const offen = gebaut.filter((eintrag) => !eintrag.karte.classList.contains("zu"));
+  bereich.append(...[...zu, ...offen].map((eintrag) => eintrag.karte));
+}
+
+function beschrifteAlleFalten() {
+  const alleZu = gebaut.every((eintrag) => eintrag.karte.classList.contains("zu"));
+  alleFalten.textContent = alleZu ? "▾ Alle aufklappen" : "▴ Alle zuklappen";
+}
+
+alleFalten.addEventListener("click", () => {
+  const alleZu = gebaut.every((eintrag) => eintrag.karte.classList.contains("zu"));
+  for (const eintrag of gebaut) setzeOffen(eintrag, alleZu);
+});
+beschrifteAlleFalten();
 
 function zeigeListen() {
   const suchtext = vereinfache(suche.value.trim());
@@ -177,6 +233,17 @@ verdecken.addEventListener("click", () => {
   verdecken.textContent = an ? "Deutsch zeigen" : "Deutsch verdecken";
   // Aufgedeckte Wörter wieder zudecken
   for (const offen of bereich.querySelectorAll(".de.offen")) offen.classList.remove("offen");
+});
+
+// Nach einem Klick auf einen Knopf liegt der Fokus dort und Tippen ging ins Leere.
+// Darum: Buchstaben und Ziffern landen immer in der Suche. Leertaste und Enter
+// bedienen weiter die Knöpfe, Tastenkürzel wie Strg+C bleiben unberührt.
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!/^[\p{L}\p{N}]$/u.test(event.key)) return;
+  const ziel = document.activeElement;
+  if (ziel === suche || ziel?.matches?.("input:not([type=checkbox]), textarea")) return;
+  suche.focus(); // der Buchstabe wird danach ins Suchfeld geschrieben
 });
 
 suche.addEventListener("input", neueSuche);

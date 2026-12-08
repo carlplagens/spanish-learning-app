@@ -422,6 +422,8 @@ kbd {
 }
 .liste h2 {
   display: flex;
+  flex-wrap: wrap; /* lange Titel: Anzahl rutscht in die nächste Zeile */
+  gap: 2px 12px;
   justify-content: space-between;
   align-items: baseline;
   margin: 0 0 8px;
@@ -430,7 +432,7 @@ kbd {
   letter-spacing: -0.02em;
   color: var(--akzent);
 }
-.liste .anzahl { font-size: 14px; font-weight: 600; color: var(--leise); }
+.liste .anzahl { font-size: 14px; font-weight: 600; color: var(--leise); white-space: nowrap; }
 .liste ul { list-style: none; margin: 0; padding: 0; }
 .liste li {
   display: grid;
@@ -465,6 +467,66 @@ kbd {
 .liste li[hidden] { display: none; }
 .liste li.kein-treffer { display: block; color: var(--leise); font-weight: 600; }
 .liste li.kein-treffer[hidden] { display: none; }
+
+/* Wackelnder Kaktus unter der Überschrift */
+.kaktus { margin-top: 16px; text-align: center; }
+.kaktus-text { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--akzent); }
+.kaktus .leer-emoji { display: inline-block; transform-origin: 50% 90%; } /* wackelt vom Topf aus */
+
+/* Sprungleiste zu den Wortarten */
+.sprungleiste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.sprungleiste a {
+  padding: 6px 14px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--tinte);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.sprungleiste a:hover { background: var(--knopf); color: var(--knopf-text); }
+.sprungleiste a:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste { scroll-margin-top: 16px; } /* beim Springen etwas Abstand nach oben */
+.sprungleiste .alle-falten {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.sprungleiste .alle-falten:hover { background: var(--knopf-dunkel); }
+.sprungleiste .alle-falten:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* Überschrift als Knopf zum Zu- und Aufklappen */
+.liste .falt-knopf {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.liste .falt-knopf .pfeil { font-size: 18px; color: var(--leise); }
+.liste .falt-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 4px; border-radius: 6px; }
+/* Zugeklappt: nur die Überschrift bleibt */
+.liste.zu ul, .liste.zu .mehr { display: none; }
+.liste.zu h2 { margin-bottom: 0; }
+/* Offene Listen beginnen in einer neuen Reihe unter den geschlossenen */
+.liste.zu + .liste:not(.zu) { grid-column-start: 1; }
 
 /* Konjugation bei Verben */
 .liste .formen-knopf {

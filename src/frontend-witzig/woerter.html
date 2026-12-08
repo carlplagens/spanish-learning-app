@@ -18,9 +18,14 @@
   <header class="kopf">
     <h1 class="titel-klein">Wortlisten<span class="punkt">.</span></h1>
     <p class="unterzeile">
-      <span id="gesamt">Alle</span> Wörter: die aus deinen Karten plus die wichtigsten Grundwörter.<br>
+      <span id="gesamt">Alle</span> Wörter in 10 Wortarten: die aus deinen Karten plus die wichtigsten Grundwörter.<br>
       <small>(Ohne „la cuenta“ verlässt du kein Restaurant.)</small>
     </p>
+    <!-- Der wackelnde Kaktus von der Karten-Seite -->
+    <div class="kaktus" lang="es" title="Wackel, wackel, Kaktus!">
+      <p class="kaktus-text">¡Menéate, menéate, cactus!</p>
+      <span class="leer-emoji" aria-hidden="true">🌵</span>
+    </div>
   </header>
 
   <main>
@@ -37,7 +42,7 @@
       <button type="button" id="verdecken" class="los" aria-pressed="false">Deutsch verdecken</button>
     </div>
 
-    <!-- Die drei Listen baut woerter.js -->
+    <!-- Die Listen (eine pro Wortart) baut woerter.js -->
     <div id="listen" class="listen"></div>
 
     <p class="merk">
