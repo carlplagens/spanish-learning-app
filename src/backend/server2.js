@@ -4,9 +4,24 @@
 import express from "express";
 import path from "node:path";
 import { woerter, NIVEAUS, THEMEN } from "./woerter.js";
+import { woerterExtra } from "./woerter-extra.js";
 
 const app = express();
 const PORT = 3001;
+const PRO_RUNDE = 3; // so viele Karten pro Klick auf „¡Vamos!“
+
+// Merkt sich pro Thema+Niveau, welche Wörter zuletzt gezeigt wurden
+const letzteRunde = new Map();
+
+// Mischt eine Liste zufällig (Fisher-Yates), ohne das Original zu verändern
+function mischen(liste) {
+  const kopie = [...liste];
+  for (let i = kopie.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
+  }
+  return kopie;
+}
 
 app.use(express.json());
 
@@ -34,7 +49,18 @@ app.post("/api/woerter", (req, res) => {
     return res.status(400).json({ fehler: `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}` });
   }
 
-  res.json(woerter[thema][niveau]);
+  // Alle Wörter für Thema+Niveau: feste aus woerter.js + zusätzliche
+  const alle = [...woerter[thema][niveau], ...(woerterExtra[thema]?.[niveau] ?? [])];
+
+  // Möglichst keine Wörter von der letzten Runde wiederholen
+  const schluessel = `${thema}|${niveau}`;
+  const zuletzt = letzteRunde.get(schluessel) ?? [];
+  const neu = mischen(alle.filter((w) => !zuletzt.includes(w.spanisch)));
+  const alt = mischen(alle.filter((w) => zuletzt.includes(w.spanisch)));
+  const auswahl = [...neu, ...alt].slice(0, PRO_RUNDE);
+
+  letzteRunde.set(schluessel, auswahl.map((w) => w.spanisch));
+  res.json(auswahl);
 });
 
 app.use((req, res) => {
