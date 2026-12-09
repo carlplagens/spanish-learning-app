@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OSI-Reise zu server2</title>
+<meta name="claude:search" content="Interaktive Erklärgrafik zum OSI-Schichtenmodell am Beispiel einer Spanisch-Lern-App: Browser und Express-Server server2 tauschen Nachrichten aus. Man wählt einen Ablauf (Seite öffnen, Klick auf ¡Vamos!, Karte umdrehen, Server aus) und schickt die Nachricht Schicht für Schicht durch zwei Stapel mit sieben Schichten. Zu jeder Schicht sieht man, wie die Nachricht dort aussieht: HTTP-Text, UTF-8, TCP-Ports, IP-Adressen, MAC-Adressen und Bits. Netzwerk-Lernhilfe im Stil eines Paket-Tracers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, for a 15-year-old who built the app: friendly, concrete, no jargon without a translation
+   IDEA a parcel tracker: the app's own message travels down one stack of seven floors, over the wire, up the other
+   PICTURE two seven-layer stacks (browser left, server2 right) with the parcel sitting in the active layer, wire between
+   COLOUR the app's own Spanish red #c60b1e and yellow #ffc400 on its warm ground; one hue per layer from red (7) to brown (1)
+   TYPE Archivo 800 for titles, Archivo for text, JetBrains Mono for the real messages
+   LAYOUT laptop: red band with title and tabs, stage full width, then detail beside the message list; phone: stacked, detail before list */
+:root{color-scheme:light dark;--bg:light-dark(#fff8e1,#1c0c0a);--ink:light-dark(#2a0f0c,#fff3e0);--soft:light-dark(#6e4f45,#d6bfa9);--card:light-dark(#ffffff,#2a1411);--line:light-dark(#2a0f0c,#fff3e0);--red:#c60b1e;--band:light-dark(#c60b1e,#7d0613);--yel:#ffc400;--codebg:light-dark(#2a0f0c,#120605);--code:#fff3e0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#fff}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-weight:800;font-size:22px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+.lead{max-width:68ch;margin:0 0 20px;font-size:17px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:700 16px Archivo,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#2a0f0c}
+.tab:focus-visible,.ly:focus-visible,.btn:focus-visible,.msg:focus-visible,.seg:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.modes{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;align-items:center}
+.modes label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.modes input{width:20px;height:20px;accent-color:var(--yel)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(52px,13vw,170px) minmax(0,1fr);gap:6px 0;max-width:1240px;margin:0 auto}
+.dev{display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;border:2px solid var(--line);border-radius:16px 16px 4px 4px;background:var(--card);margin-bottom:4px}
+.dev b{font-size:18px;line-height:1.2}
+.dev small{color:var(--soft);font-size:14px}
+.dots{display:flex;gap:5px;margin-bottom:8px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--red)}.dots i+i{background:var(--yel)}.dots i+i+i{background:var(--soft)}
+.ly{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-height:52px;padding:6px 10px;border:2px solid color-mix(in srgb,var(--lc) 55%,transparent);border-radius:10px;background:color-mix(in srgb,var(--lc) 9%,var(--card));color:var(--ink);font:inherit;text-align:left;cursor:pointer;width:100%}
+.ly .no{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--lc);color:var(--fg);font-weight:800;font-size:15px}
+.ly .nm{display:flex;flex-direction:column;line-height:1.2;flex:1 1 7em}
+.ly .nm b{font-size:15px}.ly .nm span{font-size:13px;color:var(--soft)}
+.ly.off{opacity:.42}
+.ly.on{border-color:var(--lc);border-width:3px;background:color-mix(in srgb,var(--lc) 22%,var(--card));box-shadow:4px 4px 0 var(--line)}
+.ly.dead{border-style:dashed;opacity:.5}
+.pk{display:flex;flex:none;border:2px solid var(--line);border-radius:7px;overflow:hidden;font:700 13px "JetBrains Mono",monospace;animation:pop .35s ease-out}
+.pk span{padding:3px 6px;white-space:nowrap}
+.pk.bits span{background:var(--codebg);color:var(--yel)}
+@keyframes pop{from{transform:scale(.6) translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.mid{display:flex;align-items:center;justify-content:center;position:relative}
+.wire{position:absolute;left:-6px;right:-6px;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 16px);border-radius:3px}
+.wire.lan{background:none;border-top:3px dotted var(--line);height:0}
+.fly{position:relative;z-index:1;font:700 13px "JetBrains Mono",monospace;background:var(--codebg);color:var(--yel);padding:3px 6px;border-radius:6px;white-space:nowrap;animation:fly .9s ease-in-out infinite alternate}
+@keyframes fly{from{transform:translateX(calc(var(--d)*-18%))}to{transform:translateX(calc(var(--d)*18%))}}
+.wl{font-size:13px;color:var(--soft);text-align:center;grid-column:1/-1;margin-top:4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:1240px;margin:18px auto 0}
+.btn{font:700 16px Archivo,sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--line)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+.btn.go{background:var(--yel);color:#2a0f0c;border-color:#2a0f0c}
+.btn:disabled{opacity:.4;cursor:default}
+.where{flex-basis:100%;text-align:center;font-weight:700;margin:0}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;max-width:1240px;margin:0 auto;align-items:start}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px 20px}
+.why{background:color-mix(in srgb,var(--yel) 30%,var(--card));border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.why b{display:block}
+.side{font-weight:700;color:var(--soft);margin:0 0 4px}
+pre{margin:12px 0 0;background:var(--codebg);color:var(--code);padding:14px 16px;border-radius:12px;font:14px/1.5 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}
+td{padding:7px 8px;border-bottom:1px solid color-mix(in srgb,var(--line) 20%,transparent);vertical-align:top}
+td:first-child{color:var(--soft);width:38%}
+td code,.mono{font-family:"JetBrains Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.env{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}
+.seg{font:700 13px "JetBrains Mono",monospace;padding:6px 8px;border-radius:6px;border:2px solid transparent;white-space:nowrap}
+.seg.cur{border-color:var(--line);box-shadow:3px 3px 0 var(--line)}
+.cap{font-size:14px;color:var(--soft);margin:6px 0 0}
+.note{margin:12px 0 0;padding-left:12px;border-left:4px solid var(--soft);color:var(--soft);font-size:15px}
+ol.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.msg{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:2px 8px;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:2px solid transparent;border-radius:10px;padding:8px 10px;cursor:pointer;min-height:44px}
+.msg:hover{border-color:color-mix(in srgb,var(--line) 30%,transparent)}
+.msg.cur{border-color:var(--line);background:color-mix(in srgb,var(--yel) 25%,var(--card))}
+.msg .ar{font-weight:800;font-size:18px;grid-row:span 2}
+.msg b{font-family:"JetBrains Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.msg span{font-size:14px;color:var(--soft)}
+.hint{font-size:14px;color:var(--soft);margin:10px 0 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;max-width:1240px;margin:0 auto}
+.facts h3{margin:0 0 4px;font-size:17px}
+.facts p{margin:0;font-size:15px}
+.mem{max-width:1240px;margin:0 auto 18px;font-size:17px}
+.mem b{color:var(--red)}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.dev{padding:8px}.dev b{font-size:15px}.ly{padding:5px 6px;gap:4px 6px}.ly .nm span{display:none}.lead{font-size:16px}td:first-child{width:42%}}
+@media(prefers-reduced-motion:reduce){.pk,.fly{animation:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>Was dein Browser und server2 sich wirklich schicken</h1>
+    <p class="lead">Wähle aus, was in deiner App passiert. Dann schickst du die Nachricht Schicht für Schicht durch das OSI-Modell: links packt der Absender ein, rechts packt der Empfänger aus. Klick auf eine Schicht, um zu sehen, wie die Nachricht dort aussieht.</p>
+    <div class="tabs" id="tabs" role="group" aria-label="Ablauf wählen"></div>
+    <div class="modes" role="radiogroup" aria-label="Wo läuft der Browser?">
+      <label><input type="radio" name="mode" id="m-lo" value="lo" checked> Browser auf demselben PC (localhost)</label>
+      <label><input type="radio" name="mode" id="m-lan" value="lan"> Handy im WLAN öffnet die App</label>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="stage" id="stage"></div>
+  <div class="bar">
+    <button class="btn" id="pm" type="button">⏮ Nachricht</button>
+    <button class="btn" id="ps" type="button">◀ Schicht</button>
+    <button class="btn go" id="play" type="button">▶ Abspielen</button>
+    <button class="btn" id="ns" type="button">Schicht ▶</button>
+    <button class="btn" id="nm" type="button">Nachricht ⏭</button>
+    <p class="where" id="where" aria-live="polite"></p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="cols">
+    <div class="panel" id="detail"></div>
+    <div>
+      <h2 id="lt">Nachrichten in diesem Ablauf</h2>
+      <ol class="list" id="list"></ol>
+      <p class="hint">Antworten des Servers sind echt mitgeschnitten von server2. Die Kopfzeilen des Browsers sind gekürzt, lange Inhalte enden mit „…“. Port 52814, die Handy-Adressen und die MAC-Adressen sind Beispielwerte.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <p class="mem">Merksatz von 7 nach 1: <b>A</b>lle <b>d</b>eutschen <b>S</b>tudenten <b>t</b>rinken <b>v</b>erschiedene <b>S</b>orten <b>B</b>ier.</p>
+  <div class="facts">
+    <div><h3>Umschlag im Umschlag</h3><p>Jede Schicht legt beim Absender ihren eigenen Kopf um die Nachricht. Beim Empfänger liest jede Schicht ihren Kopf, wirft ihn weg und gibt den Rest nach oben. Das nennt man Kapselung.</p></div>
+    <div><h3>Schicht 5 und 6 sind „unsichtbar“</h3><p>Im echten Internet (TCP/IP) gibt es für Sitzung und Darstellung keinen eigenen Kopf. Ihre Aufgaben stecken in HTTP (Content-Type, keep-alive) und in TCP. Das OSI-Modell trennt sie nur, damit man sie besser versteht.</p></div>
+    <div><h3>localhost hat kein Kabel</h3><p>Wenn Browser und server2 auf demselben PC laufen, verlässt kein einziges Bit den Rechner. Schicht 1 und 2 spielt das Betriebssystem nur „nach“. Bei dir läuft server2 in WSL: Windows leitet localhost:3001 an WSL weiter.</p></div>
+    <div><h3>Ausnahme: die Schriftart</h3><p>index.html lädt die Schrift von fonts.googleapis.com. Diese Nachricht geht wirklich ins Internet: mit DNS-Anfrage, echten Routern und https://. Dann verschlüsselt TLS in Schicht 6 alles, und niemand unterwegs kann mitlesen.</p></div>
+  </div>
+</section>
+
+<script>
+{
+const LY={7:['Anwendung','#c60b1e','#fff'],6:['Darstellung','#e4572e','#fff'],5:['Sitzung','#f29e0c','#2a0f0c'],4:['Transport','#ffc400','#2a0f0c'],3:['Vermittlung','#2b7a9b','#fff'],2:['Sicherung','#3b3f9e','#fff'],1:['Bitübertragung','#7a5646','#fff']};
+const enc=new TextEncoder();
+const bytes=s=>enc.encode(s).length;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const host=m=>m==='lan'?'192.168.178.20:3001':'localhost:3001';
+const DATE='Date: Tue, 08 Dec 2026 14:49:32 GMT';
+const KA=['Connection: keep-alive','Keep-Alive: timeout=5'];
+const UA='User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) … Chrome/…';
+const STAT=['Accept-Ranges: bytes','Cache-Control: public, max-age=0','Last-Modified: Tue, 08 Dec 2026 14:40:15 GMT'];
+
+// Bausteine für Nachrichten
+const tcp=(dir,flags,why,after)=>({kind:'tcp',dir,flags,title:flags,why,after});
+const get=(path,accept,why,after)=>({kind:'http',dir:'>',title:'GET '+path,why,after,
+  head:m=>['GET '+path+' HTTP/1.1','Host: '+host(m),'Connection: keep-alive',UA,'Accept: '+accept,'Accept-Language: de-DE,de;q=0.9'],body:''});
+const res=(title,hdr,body,size,fmt,why,after)=>({kind:'http',dir:'<',title,why,after,fmt,head:()=>['HTTP/1.1 200 OK','X-Powered-By: Express',...hdr,DATE,...KA],body,size});
+
+const IDX='<!DOCTYPE html>\n<html lang="de">\n<head>\n  <meta charset="UTF-8">\n  <title>¡Vamos! – Spanisch, aber lustig</title>\n  …';
+const CSS='/* Farben der spanischen Flagge: Rot und Gelb. */\n:root {\n  --akzent: #c60b1e;\n  --knopf: #ffc400;\n  …';
+const JS='// Witzige Sprüche für Niveaus und Themen\nconst NIVEAU_SPRUECHE = {\n  A1: "Hola-Anfänger",\n  …';
+const GES='{"status":"ok","zeit":"2026-12-08T14:49:32.753Z"}';
+const THE='{"niveaus":["A1","A2","B1","B2","C1","C2"],"themen":["Restaurant","Schule","Arbeit","Freizeit","Auf dem Klo","Einkaufen"]}';
+const WOE='[{"spanisch":"la cuenta","deutsch":"die Rechnung","beispiel":"La cuenta, por favor.","beispiel_deutsch":"Die Rechnung, bitte."},{"spanisch":"la carta","deutsch":"die Speisekarte","beispiel":"¿Nos trae la carta?","beispiel_deutsch":"Bringen Sie uns die Speisekarte?"},{"spanisch":"el pan","deutsch":"das Brot","beispiel":"¿Hay pan, por favor?","beispiel_deutsch":"Gibt es Brot, bitte?"}]';
+const POSTB='{"niveau":"A1","thema":"Restaurant"}';
+const hs=(why)=>[tcp('>','SYN',why,''),tcp('<','SYN, ACK','Der Server ist bereit und antwortet.',''),tcp('>','ACK','Der Browser bestätigt. Die Verbindung steht.','Jetzt darf HTTP losschicken.')];
+
+const SC=[
+ {id:'start',name:'1 Seite öffnen',port:52814,msgs:[
+  ...hs('Du tippst localhost:3001 in die Adresszeile. „localhost“ steht in der hosts-Datei und bedeutet 127.0.0.1, dafür braucht es kein DNS. Zuerst baut der Browser eine TCP-Verbindung zu Port 3001 auf.'),
+  get('/','text/html,application/xhtml+xml,*/*;q=0.8','Die Verbindung steht. Jetzt fragt der Browser nach der Startseite.',''),
+  res('200 OK · index.html',[...STAT,'ETag: W/"95e-1a256191b7f"','Content-Type: text/html; charset=utf-8','Content-Length: 2398'],IDX,2398,'html','express.static(frontendOrdner) findet index.html im Ordner frontend-witzig und schickt die Datei.','Der Browser liest das HTML und findet style.css und app.js. Beide fragt er gleich an.'),
+  get('/style.css','text/css,*/*;q=0.1','Im HTML steht <link rel="stylesheet" href="style.css">.',''),
+  res('200 OK · style.css',[...STAT,'ETag: W/"3d60-1a256191b80"','Content-Type: text/css; charset=utf-8','Content-Length: 15712'],CSS,15712,'css','express.static schickt die CSS-Datei.','Jetzt wird die Seite rot-gelb.'),
+  get('/app.js','*/*','Im HTML steht <script type="module" src="app.js">.',''),
+  res('200 OK · app.js',[...STAT,'ETag: W/"1ff7-1a256191b7f"','Content-Type: text/javascript; charset=utf-8','Content-Length: 8183'],JS,8183,'js','express.static schickt dein JavaScript.','Der Browser startet app.js. Ganz unten stehen pruefeServer() und ladeAuswahl().'),
+  get('/api/gesundheit','*/*','app.js ruft pruefeServer() auf: fetch("/api/gesundheit").',''),
+  res('200 OK · {"status":"ok"}',['Content-Type: application/json; charset=utf-8','Content-Length: 49','ETag: W/"31-guQgK9YPOT6hKgaNHL9OLsmH+Fk"'],GES,0,'json','app.get("/api/gesundheit") antwortet mit res.json({ status: "ok", zeit: … }).','Oben auf der Seite steht jetzt: „Server ist wach und motiviert“.'),
+  get('/api/themen','*/*','app.js ruft ladeAuswahl() auf: fetch("/api/themen").',''),
+  res('200 OK · Niveaus und Themen',['Content-Type: application/json; charset=utf-8','Content-Length: 122','ETag: W/"7a-vnrfcRYKXG0i2gqcK/XKYiThkok"'],THE,0,'json','app.get("/api/themen") schickt NIVEAUS und THEMEN aus woerter.js.','baueChips() macht daraus die Knöpfe A1 bis C2 und Restaurant bis Einkaufen.')]},
+ {id:'vamos',name:'2 Klick auf ¡Vamos!',port:52816,msgs:[
+  ...hs('Du klickst auf ¡Vamos!. Seit dem Laden sind mehr als 5 Sekunden vergangen. server2 hat die alte Verbindung deshalb geschlossen (Keep-Alive: timeout=5). Der Browser baut eine neue auf.'),
+  {kind:'http',dir:'>',title:'POST /api/woerter',why:'holeWoerter() liest Niveau und Thema aus dem Formular und ruft fetch("/api/woerter", { method: "POST", body: JSON.stringify(anfrage) }) auf.',after:'',fmt:'json',
+   head:m=>['POST /api/woerter HTTP/1.1','Host: '+host(m),'Connection: keep-alive','Content-Type: application/json','Content-Length: '+bytes(POSTB),UA,'Accept: */*','Origin: http://'+host(m)],body:POSTB},
+  res('200 OK · 3 Wörter',['Content-Type: application/json; charset=utf-8','Content-Length: 388','ETag: W/"184-4yCZl4q5915LhjcRzBUe+gMHM9w"'],WOE,0,'json','app.post("/api/woerter") prüft niveau und thema, mischt die Wörter und schickt 3 Stück (PRO_RUNDE = 3).','app.js ruft antwort.json() auf und baut mit baueKarte() drei Lernkarten.')]},
+ {id:'lokal',name:'3 Karte umdrehen',msgs:[]},
+ {id:'aus',name:'4 Server ist aus',port:52818,msgs:[
+  tcp('>','SYN','Du hast server2 im Terminal mit Strg+C beendet und klickst trotzdem auf ¡Vamos!. Der Browser will eine Verbindung zu Port 3001 aufbauen.',''),
+  {...tcp('<','RST, ACK','Auf Port 3001 hört kein Programm mehr zu. Deshalb antwortet das Betriebssystem selbst mit „Reset“: Verbindung abgelehnt.','fetch() wirft einen Fehler. Der catch-Block in holeWoerter() zeigt: „Der Server macht wohl Siesta. Läuft er? (npm run start2)“'),dead:true}]}
+];
+const LOCAL=[
+ ['Karte umdrehen','drehen.addEventListener("click", () => li.classList.toggle("umgedreht"))','Nur eine CSS-Klasse ändert sich. Die Drehung macht style.css.'],
+ ['🔊 Vorlesen','speechSynthesis.speak(new SpeechSynthesisUtterance(text))','Die Stimme ist im Browser bzw. im Betriebssystem eingebaut.'],
+ ['✓ Gewusst / ↻ Nochmal','bewerte(li, "gewusst"); aktualisiereFortschritt();','Fortschrittsbalken und Konfetti rechnet app.js selbst aus.']];
+
+// Folge-Nummern wie in Wireshark (relativ) und Größen ausrechnen
+function prep(sc,mode){
+  let c=0,s=0;
+  return sc.msgs.map(m=>{
+    const x={...m};
+    if(m.kind==='http'){
+      const h=m.head(mode).join('\r\n')+'\r\n\r\n';
+      x.text=m.head(mode).join('\n')+'\n\n'+m.body;
+      x.hb=bytes(h);x.len=x.hb+(m.size||bytes(m.body));
+      if(m.dir==='>'){x.seq=c;x.ack=s;c+=x.len}else{x.seq=s;x.ack=c;s+=x.len}
+      x.flags='PSH, ACK';x.top=7;
+    }else{
+      x.len=0;x.top=4;
+      if(m.flags==='SYN'){x.seq=0;x.ack='–';c=1}
+      else if(m.flags==='SYN, ACK'){x.seq=0;x.ack=1;s=1}
+      else if(m.flags==='ACK'){x.seq=1;x.ack=1}
+      else {x.seq=0;x.ack=1}
+    }
+    return x;
+  });
+}
+
+// Positionen: Absender 7→1, Leitung, Empfänger 1→7
+function stops(m){const a=[];for(let l=m.top;l>=1;l--)a.push({side:'s',l});a.push({side:'w',l:0});for(let l=1;l<=m.top;l++)a.push({side:'r',l});return a}
+
+const st={sc:1,mode:'lo',mi:3,pi:0,timer:null};
+const $=id=>document.getElementById(id);
+const bin=n=>n.toString(2).padStart(8,'0');
+
+function addr(m,mode,side){
+  const lan=mode==='lan',port=SC[st.sc].port;
+  const cli={ip:lan?'192.168.178.23':'127.0.0.1',mac:lan?'3a:5f:91:c2:7e:04':'00:00:00:00:00:00',port};
+  const srv={ip:lan?'192.168.178.20':'127.0.0.1',mac:lan?'9c:b6:d0:11:42:af':'00:00:00:00:00:00',port:3001};
+  return m.dir==='>'?{from:cli,to:srv}:{from:srv,to:cli};
+}
+
+function info(m,l,mode){
+  const a=addr(m,mode),lan=mode==='lan',http=m.kind==='http';
+  if(l===7){
+    if(!http)return{t:'Noch keine HTTP-Nachricht',x:'HTTP wartet, bis die TCP-Verbindung steht. Den Handschlag erledigt das Betriebssystem, nicht dein Code.'};
+    return{t:m.dir==='>'?'HTTP-Anfrage (reiner Text)':'HTTP-Antwort von Express',x:m.dir==='>'?'Erste Zeile: Methode, Pfad und Version. Darunter folgen Kopfzeilen, dann eine Leerzeile und eventuell ein Inhalt. Jede Zeile endet unsichtbar mit \\r\\n.':'Statuszeile 200 OK heißt: alles gut. Darunter stehen Kopfzeilen wie Content-Type und Content-Length, dann der Inhalt.',code:m.text};
+  }
+  if(l===6){
+    if(!http)return{t:'Nichts zu übersetzen',x:'Ohne Inhalt gibt es auch nichts zu kodieren.'};
+    const ch=[...m.text].find(c=>c.codePointAt(0)>127);
+    const ex=ch?`„${ch}“ = ${[...enc.encode(ch)].map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ')} (${enc.encode(ch).length} Bytes)`:'alles ASCII, 1 Byte pro Zeichen';
+    const how={json:m.dir==='>'?'JSON.stringify(anfrage) macht aus dem JavaScript-Objekt den Text '+POSTB+'.':'res.json() macht aus dem Array oder Objekt JSON-Text. Im Browser macht antwort.json() wieder ein Objekt daraus.',html:'Die Datei wird genau so geschickt, wie sie auf der Festplatte liegt.',css:'Die Datei wird genau so geschickt, wie sie auf der Festplatte liegt.',js:'Die Datei wird genau so geschickt, wie sie auf der Festplatte liegt.'}[m.fmt]||'Die Anfrage hat keinen Inhalt, nur Kopfzeilen.';
+    return{t:'Format und Zeichen festlegen',x:'Beide Seiten müssen die Bytes gleich verstehen: welches Format, welcher Zeichensatz, verschlüsselt oder nicht. '+how,
+      rows:[['Format',{json:'JSON',html:'HTML',css:'CSS',js:'JavaScript'}[m.fmt]||'nur Text-Kopfzeilen'],['Zeichensatz','UTF-8'],['Beispiel',ex],['Verschlüsselung','keine, weil http:// und nicht https://']]};
+  }
+  if(l===5){
+    const conn=`Browser-Port ${SC[st.sc].port} ↔ Server-Port 3001`;
+    if(!http)return{t:m.dead?'Die Sitzung kommt nicht zustande':'Eine Sitzung beginnt',x:m.dead?'Ohne Verbindung gibt es keine Sitzung. Der Browser gibt auf.':'Mit diesem Handschlag beginnt das „Gespräch“ zwischen Browser und server2.',rows:[['Verbindung',conn]]};
+    return{t:'Verbindung offen halten',x:'Die Verbindung bleibt nach der Antwort offen (keep-alive). So braucht die nächste Anfrage keinen neuen Handschlag. Ist 5 Sekunden lang Ruhe, schließt server2 sie.',rows:[['Verbindung',conn],['Kopfzeile','Connection: keep-alive'],['Server schließt nach','5 s Ruhe (Keep-Alive: timeout=5)']]};
+  }
+  if(l===4){
+    const seg=lan?Math.max(1,Math.ceil(m.len/1460)):1;
+    const word={'SYN':'„Hallo, darf ich?“','SYN, ACK':'„Ja, gerne. Und du?“','ACK':'„Abgemacht!“','RST, ACK':'„Hier ist niemand. Abgelehnt!“'}[m.flags];
+    return{t:'TCP-Segment mit Ports',x:(word?`Handschlag: ${word} `:'')+'TCP sorgt dafür, dass alles vollständig und in der richtigen Reihenfolge ankommt. Die Portnummer sagt, welches Programm gemeint ist: 3001 ist server2.'+(m.dead?' Hier antwortet nicht server2, sondern das Betriebssystem.':''),
+      rows:[['Quellport',String(a.from.port)],['Zielport',String(a.to.port)],['Flags',m.flags],['Seq / Ack',`${m.seq} / ${m.ack}`],['Nutzdaten',`${m.len} Bytes`],['Aufgeteilt in',seg>1?`${seg} Segmente zu je höchstens 1460 Bytes`:'1 Segment']],
+      note:http?'Der Empfänger bestätigt jedes Segment mit einem ACK. Diese kleinen Rückmeldungen sind hier ausgeblendet.':''};
+  }
+  if(l===3){
+    const seg=lan&&m.len>1460;
+    return{t:'IP-Paket mit Adressen',x:lan?'Die Adressen 192.168.… gehören zu deinem Heimnetz. Der Router weiß, welches Gerät welche Adresse hat.':'127.0.0.1 heißt „ich selbst“. Absender und Empfänger sind derselbe Computer, das Paket verlässt ihn nie.',
+      rows:[['Version','IPv4'],['Von',a.from.ip],['An',a.to.ip],['TTL','64 (so viele Router darf es höchstens passieren)'],['Protokoll','6 = TCP'],['Gesamtlänge',seg?'1500 Bytes (erstes Paket)':`${40+m.len} Bytes`]]};
+  }
+  if(l===2){
+    if(!lan)return{t:'Loopback-Schnittstelle „lo“',x:'Es gibt kein Netzwerkkabel. Linux hängt trotzdem einen Ethernet-Kopf an, mit lauter Nullen als MAC-Adresse, und reicht das Paket intern weiter.',rows:[['Schnittstelle','lo (Loopback)'],['Ziel-MAC','00:00:00:00:00:00'],['Quell-MAC','00:00:00:00:00:00'],['Typ','0x0800 = IPv4']]};
+    return{t:'WLAN-Frame mit MAC-Adressen',x:'Die MAC-Adresse ist die feste Hardware-Adresse der Netzwerkkarte. Der Frame geht zuerst an den Router (Access Point), der ihn an den PC weiterreicht. Am Ende hängt eine Prüfsumme: Ist ein Bit kaputt, wird der Frame verworfen.',rows:[['Von MAC',a.from.mac],['An MAC',a.to.mac],['Über','WLAN-Router (Access Point)'],['Prüfsumme (FCS)','4 Bytes am Ende']]};
+  }
+  const src=http?m.text.slice(0,4):null;
+  const code=http?[...src].map(c=>`${c==' '?'␣':c}  ${bin(c.charCodeAt(0))}`).join('\n')+'\n…':`Quellport ${a.from.port}: ${bin(a.from.port>>8)} ${bin(a.from.port&255)}\nZielport  ${a.to.port}: ${bin(a.to.port>>8)} ${bin(a.to.port&255)}\n…`;
+  return{t:'Nur noch Nullen und Einsen',x:lan?'Das WLAN-Modul verwandelt die Bits in Funkwellen (2,4 oder 5 GHz). Das Gerät auf der anderen Seite macht aus den Wellen wieder Bits.':'Kein Kabel, keine Funkwellen: Die Bits werden nur im Arbeitsspeicher kopiert. Trotzdem ist am Ende alles nur 0 und 1.',code};
+}
+
+function envelope(m,l,mode){
+  const lan=mode==='lan',show=x=>l===0||x>=l,cur=x=>l>=5?x===7:x===l;
+  const blk=[[2,lan?'WLAN-Kopf 30 B':'lo-Kopf 14 B'],[3,'IP-Kopf 20 B'],[4,'TCP-Kopf 20 B'],[7,m.kind==='http'?`HTTP ${m.len} B`:'keine Daten'],...(lan?[[2,'FCS 4 B']]:[])];
+  return '<div class="env">'+blk.filter(b=>show(b[0])).map(([x,t])=>`<span class="seg${cur(x)&&l?' cur':''}" style="background:${LY[x][1]};color:${LY[x][2]}">${esc(t)}</span>`).join('')+'</div><p class="cap">'+(l===0?'Der ganze Umschlag wird zu Bits.':l>=5?'Schicht 5 bis 7 stecken alle im HTTP-Teil.':'Die markierte Hülle gehört zu dieser Schicht.')+'</p>';
+}
+
+function packet(m,l){
+  if(l===1)return '<span class="pk bits"><span>0100 0111 …</span></span>';
+  const seg=[[2,'L2'],[3,'IP'],[4,'TCP'],[7,m.kind==='http'?'HTTP':'—']].filter(([x])=>x===7||x>=l);
+  return '<span class="pk">'+seg.map(([x,t])=>`<span style="background:${LY[x][1]};color:${LY[x][2]}">${t}</span>`).join('')+'</span>';
+}
+
+function render(){
+  const sc=SC[st.sc],mode=st.mode,msgs=prep(sc,mode),lan=mode==='lan';
+  const m=msgs[st.mi],path=m?stops(m):[],p=path[st.pi];
+  const sender=m?(m.dir==='>'?'b':'s'):null;
+  const lbl={b:{7:'HTTP · fetch()',6:'JSON · UTF-8',5:'keep-alive',4:'TCP · Port '+(sc.port||52814),3:'IP '+(lan?'192.168.178.23':'127.0.0.1'),2:lan?'WLAN':'lo',1:lan?'Funk':'Speicher'},
+             s:{7:'HTTP · Express',6:'JSON · UTF-8',5:'keep-alive',4:'TCP · Port 3001',3:'IP '+(lan?'192.168.178.20':'127.0.0.1'),2:lan?'WLAN':'lo',1:lan?'Funk':'Speicher'}};
+  const devB=`<div class="dev"><div class="dots"><i></i><i></i><i></i></div><b>Browser</b><small>${lan?'Handy · 192.168.178.20:3001':'Chrome · localhost:3001'}</small></div>`;
+  const devS=`<div class="dev"><b>server2.js</b><small>${sc.id==='aus'?'beendet (Strg+C)':'node · Port 3001'}</small></div>`;
+  let h=devB+'<div></div>'+devS;
+  for(let l=7;l>=1;l--){
+    const cell=who=>{
+      let on=false,pk='';
+      if(m&&p&&p.side!=='w'&&p.l===l){const here=(p.side==='s'?sender:(sender==='b'?'s':'b'));if(here===who){on=true;pk=packet(m,l)}}
+      if(!m&&who==='b'&&l===7){on=true;pk='<span class="pk"><span style="background:#c60b1e;color:#fff">bleibt im Browser</span></span>'}
+      const off=m?(l>m.top):(who==='s'||l<7);
+      const dead=sc.id==='aus'&&who==='s'&&l>4;
+      return `<button type="button" class="ly${on?' on':''}${off?' off':''}${dead?' dead':''}" data-w="${who}" data-l="${l}" style="--lc:${LY[l][1]};--fg:${LY[l][2]}" aria-label="Schicht ${l} ${LY[l][0]}, ${who==='b'?'Browser':'Server'}"><span class="no">${l}</span><span class="nm"><b>${LY[l][0]}</b><span>${esc(dead?'node läuft nicht':lbl[who][l])}</span></span>${pk}</button>`;
+    };
+    const mid=l===1?`<div class="mid"><div class="wire${lan?' lan':''}"></div>${m&&p&&p.side==='w'?`<span class="fly" style="--d:${m.dir==='>'?1:-1}">${m.dir==='>'?'01→':'←10'}</span>`:''}</div>`:'<div></div>';
+    h+=cell('b')+mid+cell('s');
+  }
+  h+=`<p class="wl">${lan?'Zwischen Handy und PC: Funkwellen über den WLAN-Router':'Zwischen Browser und server2: kein Kabel, alles bleibt im selben PC (Loopback)'}</p>`;
+  $('stage').innerHTML=h;
+
+  $('tabs').innerHTML=SC.map((s,i)=>`<button type="button" class="tab" data-i="${i}" aria-pressed="${i===st.sc}">${esc(s.name)}</button>`).join('');
+
+  const d=$('detail');
+  if(!m){
+    d.innerHTML='<h2>Hier geht gar keine Nachricht über das Netz</h2><p>Karte umdrehen, Vorlesen und „Gewusst“ erledigt app.js ganz allein im Browser. server2 bekommt davon nichts mit. Deshalb bleibt rechts alles grau.</p>'+LOCAL.map(([a,c,x])=>`<h2 style="margin-top:16px;font-size:18px">${esc(a)}</h2><p style="margin:0">${esc(x)}</p><pre>${esc(c)}</pre>`).join('')+'<p class="note">Erst der nächste Klick auf ¡Vamos! schickt wieder eine Nachricht an server2.</p>';
+    $('lt').textContent='Was nur im Browser passiert';
+    $('list').innerHTML=LOCAL.map(([a])=>`<li><div class="msg"><span class="ar">·</span><b>${esc(a)}</b><span>kein Netzwerk</span></div></li>`).join('');
+    $('where').textContent='Ablauf 3: nichts verlässt den Browser';
+  }else{
+    const l=p.l,inf=p.side==='w'?{t:lan?'Unterwegs durch die Luft':'Unterwegs, aber nur im Speicher',x:lan?'Die Bits fliegen als Funkwellen zum Router und von dort zum PC.':'Bei localhost gibt es keine echte Leitung. Das Betriebssystem kopiert die Bits von der Sende- in die Empfangs-Warteschlange.',code:'01000111 01000101 01010100 00100000 …'}:info(m,l,mode);
+    const sName=m.dir==='>'?(lan?'Handy-Browser':'Browser'):(m.dead?'Betriebssystem des PCs':'server2');
+    const rName=m.dir==='>'?'server2':'Browser';
+    const sideTxt=p.side==='s'?`${sName} packt ein: Schicht ${l} ${LY[l][0]}`:p.side==='r'?`${m.dir==='>'&&m.kind==='tcp'?'Betriebssystem des Servers':rName} packt aus: Schicht ${l} ${LY[l][0]}`:'Auf der Leitung';
+    const last=st.pi===path.length-1&&m.after;
+    d.innerHTML=`<div class="why"><b>${esc((m.dir==='>'?'→ ':'← ')+m.title)}</b>${esc(m.why)}</div><p class="side">${esc(sideTxt)}</p><h2>${esc(inf.t)}</h2><p style="margin:0">${esc(inf.x)}</p>`+
+      (inf.rows?'<table>'+inf.rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td></tr>`).join('')+'</table>':'')+
+      (inf.code?`<pre>${esc(inf.code)}</pre>`:'')+envelope(m,l,mode)+(inf.note?`<p class="note">${esc(inf.note)}</p>`:'')+(last?`<div class="why" style="margin:14px 0 0"><b>Und dann?</b>${esc(m.after)}</div>`:'');
+    $('lt').textContent='Nachrichten in diesem Ablauf';
+    $('list').innerHTML=msgs.map((x,i)=>`<li><button type="button" class="msg${i===st.mi?' cur':''}" data-m="${i}"><span class="ar">${x.dir==='>'?'→':'←'}</span><b>${esc(x.title)}</b><span>${x.dir==='>'?'Browser an server2':(x.dead?'Betriebssystem an Browser':'server2 an Browser')}${x.kind==='tcp'?' · TCP-Handschlag':''}</span></button></li>`).join('');
+    $('where').textContent=`Nachricht ${st.mi+1} von ${msgs.length} · ${p.side==='w'?'auf der Leitung':(p.side==='s'?'Absender':'Empfänger')+', Schicht '+l}`;
+  }
+  const none=!m,atEnd=m&&st.mi===msgs.length-1&&st.pi===path.length-1;
+  $('ps').disabled=none||(st.mi===0&&st.pi===0);$('pm').disabled=none||st.mi===0;
+  $('ns').disabled=none||atEnd;$('nm').disabled=none||st.mi===msgs.length-1;$('play').disabled=none;
+  $('play').textContent=st.timer?'⏸ Pause':'▶ Abspielen';
+}
+
+function step(dir){
+  const msgs=prep(SC[st.sc],st.mode);if(!msgs.length)return false;
+  const len=stops(msgs[st.mi]).length;
+  if(dir>0){if(st.pi<len-1)st.pi++;else if(st.mi<msgs.length-1){st.mi++;st.pi=0}else return false}
+  else{if(st.pi>0)st.pi--;else if(st.mi>0){st.mi--;st.pi=stops(msgs[st.mi]).length-1}else return false}
+  return true;
+}
+function stop(){clearInterval(st.timer);st.timer=null}
+function play(){
+  if(st.timer){stop();render();return}
+  const msgs=prep(SC[st.sc],st.mode);
+  if(st.mi===msgs.length-1&&st.pi===stops(msgs[st.mi]).length-1){st.mi=0;st.pi=0}
+  st.timer=setInterval(()=>{if(!step(1))stop();render()},matchMedia('(prefers-reduced-motion: reduce)').matches?1400:900);
+  render();
+}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;stop();st.sc=+b.dataset.i;st.mi=0;st.pi=0;render()});
+document.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{st.mode=r.value;render()}));
+$('list').addEventListener('click',e=>{const b=e.target.closest('.msg[data-m]');if(!b)return;stop();st.mi=+b.dataset.m;st.pi=0;render()});
+$('stage').addEventListener('click',e=>{
+  const b=e.target.closest('.ly');if(!b)return;
+  const msgs=prep(SC[st.sc],st.mode),m=msgs[st.mi];if(!m)return;
+  const l=+b.dataset.l,who=b.dataset.w,sender=m.dir==='>'?'b':'s';
+  const i=stops(m).findIndex(s=>s.l===l&&s.side===(who===sender?'s':'r'));
+  if(i>=0){stop();st.pi=i;render()}
+});
+$('ns').addEventListener('click',()=>{stop();step(1);render()});
+$('ps').addEventListener('click',()=>{stop();step(-1);render()});
+$('nm').addEventListener('click',()=>{stop();const n=prep(SC[st.sc],st.mode).length;if(st.mi<n-1){st.mi++;st.pi=0}render()});
+$('pm').addEventListener('click',()=>{stop();if(st.mi>0){st.mi--;st.pi=0}render()});
+$('play').addEventListener('click',play);
+document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(e.key==='ArrowRight'){stop();step(1);render()}if(e.key==='ArrowLeft'){stop();step(-1);render()}});
+render();
+}
+</script>
+</body>
+</html>
