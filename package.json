@@ -25,6 +25,7 @@
   },
   "homepage": "https://github.com/carlplagens/spanish-learning-app#readme",
   "dependencies": {
+    "cookie-parser": "^1.4.7",
     "express": "^5.3.0"
   }
 }

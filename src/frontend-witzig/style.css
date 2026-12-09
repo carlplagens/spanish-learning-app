@@ -156,6 +156,31 @@ legend {
 .los:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--linie); }
 .los:disabled { opacity: 0.6; cursor: wait; }
 
+/* ---------- Anmeldung ---------- */
+.name-feld {
+  width: min(100%, 420px);
+  min-height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 20px;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+}
+.name-feld:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+#anmeldung[hidden], #lernbereich[hidden], #lernkarten[hidden] { display: none; }
+.begruessung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 -8px;
+}
+.begruessung p { margin: 0; font-size: 24px; }
+.begruessung small { display: block; font-size: 15px; color: var(--leise); }
+
 /* ---------- Sprechtempo (Schieberegler) ---------- */
 .tempo {
   display: flex;

@@ -28,44 +28,67 @@
   </header>
 
   <main>
-    <form id="formular" class="formular">
+    <!-- Anmeldung: sichtbar, solange man nicht angemeldet ist -->
+    <form id="anmeldung" class="formular" hidden>
       <fieldset>
-        <legend><span class="nr">1</span> Wie gut bist du?</legend>
+        <legend><span class="nr">1</span> Wie heißt du?</legend>
+        <input id="name" class="name-feld" type="text" maxlength="40" autocomplete="nickname" placeholder="z. B. Carl" aria-label="Dein Name" required>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="nr">2</span> Wie gut bist du?</legend>
         <div id="niveaus" class="chips"></div>
       </fieldset>
 
-      <fieldset>
-        <legend><span class="nr">2</span> Worüber willst du reden?</legend>
-        <div id="themen" class="chips"></div>
-      </fieldset>
-
-      <button type="submit" id="knopf" class="los">¡Vamos! <span aria-hidden="true">→</span></button>
+      <button type="submit" id="anmelde-knopf" class="los">Anmelden <span aria-hidden="true">→</span></button>
     </form>
 
-    <!-- Bonus: Sprechtempo für den 🔊-Knopf -->
-    <label class="tempo">
-      <span>🐢 Sprechtempo</span>
-      <input id="tempo" type="range" min="0.5" max="1.2" step="0.05" value="0.85">
-      <span aria-hidden="true">🐇</span>
-      <output id="tempo-wert" for="tempo">0,85×</output>
-    </label>
+    <!-- Lernbereich: erst nach der Anmeldung -->
+    <div id="lernbereich" hidden>
+      <div class="begruessung">
+        <p>
+          ¡Hola, <strong id="begruessung-name"></strong>! 👋
+          <small>Niveau <span id="begruessung-niveau"></span> · <span id="begruessung-woerter"></span> Wörter gesammelt</small>
+        </p>
+        <button type="button" id="abmelden" class="los klein zweit">Abmelden</button>
+      </div>
+
+      <form id="formular" class="formular">
+        <fieldset>
+          <legend><span class="nr">1</span> Worüber willst du reden?</legend>
+          <div id="themen" class="chips"></div>
+        </fieldset>
+
+        <button type="submit" id="knopf" class="los">¡Vamos! <span aria-hidden="true">→</span></button>
+      </form>
+
+      <!-- Bonus: Sprechtempo für den 🔊-Knopf -->
+      <label class="tempo">
+        <span>🐢 Sprechtempo</span>
+        <input id="tempo" type="range" min="0.5" max="1.2" step="0.05" value="0.85">
+        <span aria-hidden="true">🐇</span>
+        <output id="tempo-wert" for="tempo">0,85×</output>
+      </label>
+    </div>
 
     <!-- Lade- und Fehlermeldungen -->
     <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
 
-    <!-- Fortschritt: wie viele Karten gewusst? -->
-    <div id="fortschritt" class="fortschritt" hidden>
-      <div class="balken"><div id="balken-fuellung" class="fuellung"></div></div>
-      <p id="fortschritt-text"></p>
+    <div id="lernkarten" hidden>
+      <!-- Fortschritt: wie viele Karten gewusst? -->
+      <div id="fortschritt" class="fortschritt" hidden>
+        <div class="balken"><div id="balken-fuellung" class="fuellung"></div></div>
+        <p id="fortschritt-text"></p>
+      </div>
+
+      <ul id="karten" class="karten"></ul>
+
+      <p id="leer" class="leer">
+        <span class="leer-emoji" aria-hidden="true">🌵</span>
+        Hier ist es noch so leer wie Madrid im August.<br>
+        Wähl oben ein Thema und drück auf <strong>¡Vamos!</strong>
+      </p>
     </div>
-
-    <ul id="karten" class="karten"></ul>
-
-    <p id="leer" class="leer">
-      <span class="leer-emoji" aria-hidden="true">🌵</span>
-      Hier ist es noch so leer wie Madrid im August.<br>
-      Wähl oben Niveau und Thema und drück auf <strong>¡Vamos!</strong>
-    </p>
   </main>
 
   <footer class="fuss">

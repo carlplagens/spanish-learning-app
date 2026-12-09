@@ -32,6 +32,9 @@ const knopf = document.getElementById("knopf");
 const karten = document.getElementById("karten");
 const meldung = document.getElementById("meldung");
 const leer = document.getElementById("leer");
+const anmeldung = document.getElementById("anmeldung");
+const lernbereich = document.getElementById("lernbereich");
+const lernkarten = document.getElementById("lernkarten");
 
 const zufall = (liste) => liste[Math.floor(Math.random() * liste.length)];
 
@@ -88,12 +91,73 @@ function baueChips(containerId, name, werte, beschriftung) {
   });
 }
 
-// --- POST /api/woerter ---
+// --- Anmeldung: Anmeldebereich ODER Begrüßung + Lernbereich zeigen ---
+function zeigeAnmeldung() {
+  anmeldung.hidden = false;
+  lernbereich.hidden = true;
+  lernkarten.hidden = true;
+  karten.replaceChildren();
+  document.getElementById("name").focus();
+}
+
+function zeigeLernbereich(profil) {
+  anmeldung.hidden = true;
+  lernbereich.hidden = false;
+  lernkarten.hidden = false;
+  document.getElementById("begruessung-name").textContent = profil.name;
+  document.getElementById("begruessung-niveau").textContent = profil.niveau;
+  document.getElementById("begruessung-woerter").textContent = profil.anzahlWoerter;
+}
+
+// Beim Laden: Bin ich noch angemeldet? (Das Cookie selbst kann JavaScript nicht lesen, es ist httpOnly.)
+async function pruefeAnmeldung() {
+  try {
+    const antwort = await fetch("/api/ich");
+    if (antwort.ok) zeigeLernbereich(await antwort.json());
+    else zeigeAnmeldung(); // 401: nicht angemeldet
+  } catch {
+    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+  }
+}
+
+async function anmelden(event) {
+  event.preventDefault();
+  const daten = new FormData(anmeldung);
+  const knopfAnmelden = document.getElementById("anmelde-knopf");
+  knopfAnmelden.disabled = true;
+  try {
+    const antwort = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: document.getElementById("name").value, niveau: daten.get("niveau") }),
+    });
+    const ergebnis = await antwort.json();
+    if (!antwort.ok) return zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
+    meldung.textContent = "";
+    meldung.className = "meldung";
+    leer.hidden = false;
+    zeigeLernbereich(ergebnis);
+  } catch {
+    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+  } finally {
+    knopfAnmelden.disabled = false;
+  }
+}
+
+async function abmelden() {
+  await fetch("/api/logout", { method: "POST" }).catch(() => {});
+  document.getElementById("fortschritt").hidden = true;
+  meldung.textContent = "";
+  meldung.className = "meldung";
+  zeigeAnmeldung();
+}
+
+// --- POST /api/woerter (nur angemeldet; das Niveau kommt aus dem Profil) ---
 async function holeWoerter(event) {
   event.preventDefault();
 
   const daten = new FormData(formular);
-  const anfrage = { niveau: daten.get("niveau"), thema: daten.get("thema") };
+  const anfrage = { thema: daten.get("thema") };
 
   knopf.disabled = true;
   meldung.className = "meldung laedt";
@@ -110,6 +174,12 @@ async function holeWoerter(event) {
     });
     const ergebnis = await antwort.json();
 
+    if (antwort.status === 401) {
+      // Cookie weg oder ungültig: wieder zur Anmeldung
+      zeigeAnmeldung();
+      zeigeFehler("Bitte melde dich (wieder) an.");
+      return;
+    }
     if (!antwort.ok) {
       zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
       leer.hidden = false;
@@ -120,6 +190,7 @@ async function holeWoerter(event) {
     meldung.textContent = "";
     meldung.className = "meldung";
     aktualisiereFortschritt();
+    pruefeAnmeldung(); // Begrüßung aktualisieren: neue Anzahl gesammelter Wörter
   } catch {
     zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
     leer.hidden = false;
@@ -300,5 +371,8 @@ function zeigeFehler(text) {
 }
 
 formular.addEventListener("submit", holeWoerter);
+anmeldung.addEventListener("submit", anmelden);
+document.getElementById("abmelden").addEventListener("click", abmelden);
 pruefeServer();
 ladeAuswahl();
+pruefeAnmeldung();
