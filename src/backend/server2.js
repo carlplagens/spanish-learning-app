@@ -7,7 +7,7 @@ import { woerter, NIVEAUS, THEMEN } from "./woerter.js";
 import { woerterExtra } from "./woerter-extra.js";
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT ?? 3001; // z. B. PORT=3002 für einen zweiten Testserver
 const PRO_RUNDE = 3; // so viele Karten pro Klick auf „¡Vamos!“
 
 // Merkt sich pro Thema+Niveau, welche Wörter zuletzt gezeigt wurden
@@ -36,21 +36,25 @@ app.get("/api/themen", (req, res) => {
   res.json({ niveaus: NIVEAUS, themen: THEMEN });
 });
 
+// Prüft Niveau und Thema; gibt eine Fehlermeldung zurück oder null, wenn alles passt
+function pruefeAuswahl(niveau, thema) {
+  if (!niveau || !thema) return "Bitte 'niveau' und 'thema' angeben.";
+  if (!NIVEAUS.includes(niveau)) return `Unbekanntes Niveau. Erlaubt: ${NIVEAUS.join(", ")}`;
+  if (!THEMEN.includes(thema)) return `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}`;
+  return null;
+}
+
+// Alle Wörter für Thema+Niveau: feste aus woerter.js + zusätzliche
+function alleWoerter(niveau, thema) {
+  return [...woerter[thema][niveau], ...(woerterExtra[thema]?.[niveau] ?? [])];
+}
+
 app.post("/api/woerter", (req, res) => {
   const { niveau, thema } = req.body ?? {};
+  const fehler = pruefeAuswahl(niveau, thema);
+  if (fehler) return res.status(400).json({ fehler });
 
-  if (!niveau || !thema) {
-    return res.status(400).json({ fehler: "Bitte 'niveau' und 'thema' angeben." });
-  }
-  if (!NIVEAUS.includes(niveau)) {
-    return res.status(400).json({ fehler: `Unbekanntes Niveau. Erlaubt: ${NIVEAUS.join(", ")}` });
-  }
-  if (!THEMEN.includes(thema)) {
-    return res.status(400).json({ fehler: `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}` });
-  }
-
-  // Alle Wörter für Thema+Niveau: feste aus woerter.js + zusätzliche
-  const alle = [...woerter[thema][niveau], ...(woerterExtra[thema]?.[niveau] ?? [])];
+  const alle = alleWoerter(niveau, thema);
 
   // Möglichst keine Wörter von der letzten Runde wiederholen
   const schluessel = `${thema}|${niveau}`;
@@ -61,6 +65,14 @@ app.post("/api/woerter", (req, res) => {
 
   letzteRunde.set(schluessel, auswahl.map((w) => w.spanisch));
   res.json(auswahl);
+});
+
+// Für die Seite „Übungen“: ALLE Wörter zu Thema+Niveau, z. B. /api/uebung?niveau=A1&thema=Schule
+app.get("/api/uebung", (req, res) => {
+  const { niveau, thema } = req.query;
+  const fehler = pruefeAuswahl(niveau, thema);
+  if (fehler) return res.status(400).json({ fehler });
+  res.json(alleWoerter(niveau, thema));
 });
 
 app.use((req, res) => {

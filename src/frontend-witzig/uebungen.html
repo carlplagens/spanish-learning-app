@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Übungen – ¡Vamos!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="navi" aria-label="Seiten">
+    <a href="/">Karten üben</a>
+    <a href="/woerter.html">Wortlisten</a>
+    <a href="/uebungen.html" aria-current="page">Übungen</a>
+  </nav>
+
+  <header class="kopf">
+    <h1 class="titel-klein">Übungen<span class="punkt">.</span></h1>
+    <p class="unterzeile">
+      10 Fragen zu deinem Thema und Niveau.<br>
+      <small>(Fehler sind erlaubt. Sogar erwünscht. Daraus lernt man.)</small>
+    </p>
+  </header>
+
+  <main>
+    <form id="formular" class="formular">
+      <fieldset>
+        <legend><span class="nr">1</span> Wie gut bist du?</legend>
+        <div id="niveaus" class="chips"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="nr">2</span> Welches Thema?</legend>
+        <div id="themen" class="chips"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="nr">3</span> Welche Übung?</legend>
+        <div id="arten" class="chips"></div>
+      </fieldset>
+
+      <button type="submit" id="knopf" class="los">¡Vamos! <span aria-hidden="true">→</span></button>
+    </form>
+
+    <!-- Lade- und Fehlermeldungen -->
+    <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
+
+    <!-- Fortschritt der Runde -->
+    <div id="fortschritt" class="fortschritt" hidden>
+      <div class="balken"><div id="balken-fuellung" class="fuellung"></div></div>
+      <p id="fortschritt-text"></p>
+    </div>
+
+    <!-- Hier baut uebungen.js die aktuelle Frage bzw. das Ergebnis -->
+    <section id="aufgabe" class="aufgabe" aria-live="polite" hidden></section>
+  </main>
+
+  <footer class="fuss">
+    Hecho con ❤️ y demasiado café · Tipp: <kbd>Enter</kbd> prüft die Antwort und geht weiter<br>
+    <a href="/impressum.html">Impressum</a>
+  </footer>
+
+  <script type="module" src="uebungen.js"></script>
+</body>
+</html>

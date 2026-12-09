@@ -595,6 +595,93 @@ kbd {
 
 .merk { margin: 28px 0 0; text-align: center; color: var(--leise); }
 
+/* ---------- Seite „Übungen“ ---------- */
+.aufgabe {
+  margin-top: 8px;
+  padding: 28px 24px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 8px 8px 0 var(--linie);
+  text-align: center;
+  scroll-margin-top: 16px;
+}
+.aufgabe[hidden] { display: none; }
+.frage-hinweis { margin: 0 0 6px; font-weight: 600; color: var(--leise); }
+.frage-wort {
+  margin: 0 0 20px;
+  font-size: clamp(32px, 6vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--akzent);
+}
+.frage-satz { margin: 8px 0 4px; font-size: clamp(22px, 4vw, 30px); font-weight: 700; }
+.frage-satz .luecke { padding: 0 6px; border-radius: 8px; background: var(--hinten); letter-spacing: 2px; }
+.frage-uebersetzung { margin: 0 0 18px; color: var(--leise); }
+.frage-tipp { margin: 12px 0 0; font-size: 14px; color: var(--leise); }
+
+.optionen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+.option {
+  padding: 14px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.option:hover:not(:disabled) { background: var(--hinten); }
+.option:disabled { cursor: default; }
+.option:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
+
+.eingabe { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.eingabe input {
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 20px;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+}
+.eingabe input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* richtig = grün, falsch = rot */
+.option.richtig, .eingabe input.richtig { background: light-dark(#d7f5d0, #173d12); border-color: #22a510; }
+.option.falsch, .eingabe input.falsch { background: light-dark(#ffd3d6, #4d0a10); border-color: var(--akzent); }
+
+.rueckmeldung {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 16px;
+}
+.rueckmeldung.gut { background: light-dark(#e6f9e1, #1d3318); }
+.rueckmeldung.schlecht { background: light-dark(#ffe3e5, #3d0d10); }
+.rueckmeldung strong { font-size: 24px; }
+.rueckmeldung p { margin: 0; }
+.rueck-beispiel { font-size: 14px; color: var(--leise); }
+.rueckmeldung .los { justify-self: center; margin-top: 6px; }
+
+.los.klein { padding: 10px 22px; font-size: 18px; box-shadow: 3px 3px 0 var(--linie); }
+.los.zweit { background: var(--flaeche); color: var(--tinte); }
+.ergebnis-titel { margin: 8px 0; font-size: 20px; }
+.falsche-liste { display: inline-block; margin: 0 0 16px; padding: 0; list-style: none; text-align: left; }
+.falsche-liste li { padding: 4px 0; border-bottom: 2px dashed light-dark(#ecd9c6, #4a2e28); }
+.ergebnis-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
 /* ---------- Konfetti ---------- */
 .konfetti {
   position: fixed;
