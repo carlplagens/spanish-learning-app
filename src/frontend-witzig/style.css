@@ -329,6 +329,15 @@ legend {
   font-size: 14px;
   color: var(--leise);
 }
+.fuss a { color: inherit; font-weight: 700; }
+.fuss a:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* Textseiten wie das Impressum */
+.textseite { gap: 4px; }
+.textseite h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--akzent); }
+.textseite p { margin: 0 0 14px; }
+.textseite mark { padding: 0 4px; border-radius: 4px; background: var(--knopf); color: var(--knopf-text); }
+
 kbd {
   padding: 1px 7px;
   border: 2px solid var(--leise);
