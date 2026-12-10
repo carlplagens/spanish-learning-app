@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Inbetriebnahme mit CI/CD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kurs.css">
+<style>
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px;margin:14px 0}
+.stg{border:2px solid color-mix(in srgb,var(--line) 40%,transparent);border-radius:12px;padding:10px;background:var(--card);display:flex;flex-direction:column;gap:2px;position:relative}
+.stg .i{font-size:24px}
+.stg b{font-size:15px;line-height:1.2}
+.stg small{font-size:12.5px;color:var(--soft);line-height:1.3}
+.stg .s{font:700 12px "JetBrains Mono",monospace;margin-top:4px}
+.stg.run{border-color:var(--yel);box-shadow:0 0 0 3px var(--yel);animation:pulse 1s infinite alternate}
+.stg.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.stg.fail{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card))}
+.stg.skip{opacity:.4}
+.stg.wait{border-color:var(--blue);border-style:dashed}
+@keyframes pulse{to{box-shadow:0 0 0 6px color-mix(in srgb,var(--yel) 50%,transparent)}}
+.envs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.env{border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}
+.env b{display:block}
+.env .v{font:700 20px "JetBrains Mono",monospace}
+.env.neu{animation:glow 1.2s}
+@keyframes glow{0%{background:var(--yel)}100%{background:var(--card)}}
+.yaml{padding:10px 0}
+.yaml .ln{display:block;padding:0 16px;cursor:pointer;border-left:4px solid transparent}
+.yaml .ln:hover{background:#ffffff14}
+.yaml .ln.sel{background:#ffc4002e;border-left-color:var(--yel)}
+.yaml .ln.has::after{content:" ●";color:var(--yel);font-size:10px;vertical-align:2px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.cmp,.envs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Kapitel">
+      <a href="index.html">Start</a><a href="1-app-in-kubernetes.html">1 Kubernetes</a><span aria-current="page">2 CI/CD</span><a href="3-betrieb.html">3 Betrieb</a><a href="4-sicherheit.html">4 Sicherheit</a><a href="5-kind-auf-ubuntu.html">5 kind</a>
+    </nav>
+    <h1>Inbetriebnahme mit CI/CD</h1>
+    <p class="lead">Du hast eine neue Funktion gebaut. Wie kommt sie zu den Nutzern? Früher hat jemand Dateien von Hand auf den Server kopiert, gerne freitags um 17 Uhr, und dann ging etwas schief. Heute erledigt das ein Roboter, die <b>Pipeline</b>. Sie prüft, baut und liefert aus, jedes Mal gleich.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Was heißt CI/CD?</h2>
+      <p><b>CI = Continuous Integration</b> (ständiges Zusammenführen). Bei jedem <code>git push</code> prüft ein Roboter automatisch, ob der Code noch funktioniert: Tests laufen, Abhängigkeiten werden auf Sicherheitslücken geprüft. Ein Fehler fällt nach Minuten auf, nicht erst nach Wochen.</p>
+      <p><b>CD = Continuous Delivery / Deployment</b> (ständiges Ausliefern). Ist alles grün, baut der Roboter das Image und bringt es in den Cluster. Erst in eine Testumgebung, dann zu den echten Nutzern.</p>
+    </div>
+    <div class="panel">
+      <h3>Warum ein Roboter besser ist als ein Mensch</h3>
+      <ul style="margin:0;padding-left:20px">
+        <li>Er vergisst nie einen Schritt.</li>
+        <li>Er macht es jedes Mal genau gleich.</li>
+        <li>Man sieht hinterher, wer was wann ausgeliefert hat.</li>
+        <li>Niemand braucht ein Passwort für den Produktions-Server auf dem eigenen Laptop.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Die Pipeline zum Ausprobieren</h2>
+    <p>Du hast in <code>woerter.js</code> neue Vokabeln eingetragen und machst <code>git push</code>. Drück auf „Push!“ und schau, was passiert. Dann schalte einen Fehler ein und push noch mal.</p>
+    <div class="bar" role="group" aria-label="Was ist an deinem Code kaputt?">
+      <label class="chk"><input type="checkbox" id="f-test"> Ich habe einen Tippfehler eingebaut (Test schlägt fehl)</label>
+      <label class="chk"><input type="checkbox" id="f-vuln"> Eine npm-Bibliothek hat eine Sicherheitslücke</label>
+      <label class="chk"><input type="checkbox" id="f-smoke"> Die App startet nicht (falscher Port)</label>
+      <label class="chk"><input type="checkbox" id="f-ok" checked> Mensch gibt Produktion frei</label>
+    </div>
+    <div class="bar">
+      <button class="btn go" id="push" type="button">🚀 git push</button>
+      <button class="btn" id="approve" type="button" disabled>✅ Freigeben</button>
+    </div>
+    <div class="pipe" id="pipe"></div>
+    <div class="two">
+      <div>
+        <h3>Was läuft gerade auf dem Cluster?</h3>
+        <div class="envs">
+          <div class="env" id="env-test"><b>🧪 Test-Umgebung</b><span class="v" id="v-test">v1 · a3f9c21</span><small>Hier probierst du aus.</small></div>
+          <div class="env" id="env-prod"><b>🌍 Produktion</b><span class="v" id="v-prod">v1 · a3f9c21</span><small>Das sehen die echten Nutzer.</small></div>
+        </div>
+        <div class="why" id="lesson" aria-live="polite"><b>Merke</b>Geht etwas schief, bleibt die Pipeline stehen. Die Nutzer bekommen weiter die alte, funktionierende Version.</div>
+      </div>
+      <div>
+        <h3>Protokoll des Roboters</h3>
+        <div class="log" id="log" role="log" style="height:250px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>So sieht die Pipeline als Datei aus</h2>
+    <p>Dein Projekt liegt auf GitHub. Dort heißt der Roboter <b>GitHub Actions</b>. Die Anleitung steht in einer YAML-Datei im Ordner <code>.github/workflows/</code>. Klick auf eine Zeile mit ●, um zu sehen, was sie bedeutet.</p>
+    <div class="two">
+      <pre class="yaml" id="yaml" aria-label="Workflow-Datei"></pre>
+      <div class="panel" id="yexp" aria-live="polite" style="position:sticky;top:12px"></div>
+    </div>
+    <p class="note">Die Datei ist vereinfacht. Der letzte Schritt braucht in echt noch einen Zugang zum Cluster, der als Secret in GitHub gespeichert ist. Viele Teams lassen diesen Schritt ganz weg und nehmen GitOps (siehe unten).</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Deine erste Aufgabe: ein Test</h2>
+      <p>In deiner <code>package.json</code> steht gerade:</p>
+<pre>"test": "echo \"Error: no test specified\" &amp;&amp; exit 1"</pre>
+      <p>Das heißt: <code>npm test</code> meldet immer einen Fehler. Die Pipeline würde also schon beim zweiten Schritt rot. Node.js hat einen Test-Runner eingebaut, du brauchst nichts zu installieren. Leg diese Datei an:</p>
+<pre class="cp"><span class="c">// test/woerter.test.js</span>
+<span class="k">import</span> { test } <span class="k">from</span> "node:test";
+<span class="k">import</span> assert <span class="k">from</span> "node:assert/strict";
+<span class="k">import</span> { woerter, NIVEAUS, THEMEN } <span class="k">from</span> "../src/backend/woerter.js";
+
+test("jedes Thema hat Wörter für jedes Niveau", () => {
+  <span class="k">for</span> (<span class="k">const</span> thema <span class="k">of</span> THEMEN) {
+    <span class="k">for</span> (<span class="k">const</span> niveau <span class="k">of</span> NIVEAUS) {
+      assert.ok(woerter[thema][niveau].length > 0, `${thema} ${niveau} ist leer`);
+    }
+  }
+});</pre>
+      <p>Und ändere in <code>package.json</code> die Zeile zu <code>"test": "node --test"</code>. Dann <code>npm test</code> ausführen: Es sollte <code>pass 1</code> erscheinen.</p>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>Warum der Image-Name die Commit-Nummer enthält</h3>
+        <p>Jeder Commit hat eine Nummer (SHA), zum Beispiel <code>a3f9c21</code>. Die Pipeline nennt das Image genauso: <code>vokabel-app:a3f9c21</code>.</p>
+        <p>So weißt du immer genau, welcher Code gerade läuft. Willst du zurück, nimmst du einfach das alte Image.</p>
+        <p style="margin:0">Der Name <code>:latest</code> ist dagegen eine Falle. Er zeigt mal auf diese, mal auf jene Version, und niemand weiß genau, welche.</p>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Wo liegen die Images?</h3>
+        <p style="margin:0">In einer <b>Registry</b>, einer Art App-Store für Images. Für GitHub-Projekte gibt es die GitHub Container Registry (<code>ghcr.io</code>). Der Cluster lädt die Images von dort herunter.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Zwei Wege in den Cluster</h2>
+    <div class="cmp">
+      <div class="panel">
+        <h3>📤 Push: die Pipeline schiebt</h3>
+        <p>Der letzte Schritt der Pipeline ruft <code>kubectl</code> auf und sagt dem Cluster: „Nimm das neue Image.“</p>
+        <p style="margin:0"><b>Gut:</b> einfach zu verstehen.<br><b>Nachteil:</b> GitHub braucht einen Schlüssel für deinen Cluster. Wird GitHub gehackt, ist auch der Cluster offen.</p>
+      </div>
+      <div class="panel">
+        <h3>📥 GitOps: der Cluster holt sich</h3>
+        <p>Im Cluster läuft ein Helfer (zum Beispiel <b>Argo CD</b> oder <b>Flux</b>). Er schaut regelmäßig in ein Git-Repository mit den YAML-Dateien. Ändert sich dort die Image-Nummer, holt er sie sich.</p>
+        <p style="margin:0"><b>Gut:</b> Git ist die einzige Wahrheit. Kein Schlüssel verlässt den Cluster. Zurückrollen = <code>git revert</code>.<br><b>Nachteil:</b> ein Werkzeug mehr.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Teste dich</h2>
+    <div class="quiz" data-right="2">
+      <div class="q">1. Der Test schlägt fehl. Was sehen die Nutzer der App?</div>
+      <div class="opts">
+        <button data-tipp="Die kaputte Version kommt gar nicht erst zu ihnen.">Eine Fehlermeldung.</button>
+        <button data-tipp="Die Pipeline hört beim roten Schritt auf. Es wird nichts ausgeliefert.">Die neue Version, aber ohne die neuen Wörter.</button>
+        <button data-tipp="Genau. Die Pipeline bricht ab, Produktion bleibt unverändert.">Nichts. Sie benutzen weiter die alte Version.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <div class="quiz" data-right="0">
+      <div class="q">2. Warum gibt es eine Test-Umgebung vor der Produktion?</div>
+      <div class="opts">
+        <button data-tipp="Manche Fehler sieht man erst, wenn die App wirklich im Cluster läuft, zum Beispiel ein falscher Port.">Damit man Fehler findet, die erst im echten Betrieb auftreten.</button>
+        <button data-tipp="Sie kostet eher Geld, weil auch dort Pods laufen.">Weil sie Geld spart.</button>
+        <button data-tipp="Die Tests laufen schon vorher in der Pipeline.">Weil dort die Unit-Tests laufen.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap pager">
+    <a href="1-app-in-kubernetes.html"><small>Zurück</small>← 1 · Kubernetes</a>
+    <a href="3-betrieb.html"><small>Weiter</small>3 · Betrieb: Skalierung, Kosten, Updates →</a>
+  </div>
+</footer>
+
+<script src="kurs.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const STAGES = [
+  ["push", "📤", "Push", "Code kommt auf GitHub"],
+  ["test", "🧪", "Tests", "npm test"],
+  ["audit", "🔍", "Sicherheit", "npm audit"],
+  ["build", "📦", "Image bauen", "docker build"],
+  ["reg", "🏬", "Registry", "Image hochladen"],
+  ["staging", "🧪", "Test-Umgebung", "ausrollen + prüfen"],
+  ["approve", "✋", "Freigabe", "Mensch sagt Ja"],
+  ["prod", "🌍", "Produktion", "Rolling Update"],
+];
+let laeuft = false, version = 1, freigabe = null;
+const hex = () => Math.random().toString(16).slice(2, 9);
+
+function malePipe(status = {}) {
+  $("pipe").innerHTML = STAGES.map(([k, i, n, s]) => {
+    const st = status[k] ?? "";
+    const txt = { run: "läuft …", ok: "✓ fertig", fail: "✗ Fehler", skip: "übersprungen", wait: "wartet …" }[st] ?? "";
+    return `<div class="stg ${st}"><span class="i" aria-hidden="true">${i}</span><b>${n}</b><small>${s}</small><span class="s">${txt}</span></div>`;
+  }).join("");
+}
+function log(t, c = "") {
+  const d = document.createElement("div");
+  d.textContent = t; if (c) d.className = c;
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+function lehre(titel, text) { $("lesson").innerHTML = `<b>${titel}</b>${text}`; }
+function setzeEnv(id, txt) { $("v-" + id).textContent = txt; const e = $("env-" + id); e.classList.remove("neu"); void e.offsetWidth; e.classList.add("neu"); }
+
+async function push() {
+  if (laeuft) return;
+  laeuft = true; $("push").disabled = true;
+  const sha = hex(), neu = `v${version + 1} · ${sha}`;
+  const status = {};
+  const setz = (k, s) => { status[k] = s; malePipe(status); };
+  const stop = (k, rest) => { setz(k, "fail"); STAGES.slice(STAGES.findIndex((s) => s[0] === k) + 1).forEach(([kk]) => (status[kk] = "skip")); malePipe(status); log("Pipeline abgebrochen. Produktion bleibt bei der alten Version.", "bad"); lehre(rest[0], rest[1]); };
+  $("log").innerHTML = "";
+  log(`$ git push origin main   (Commit ${sha})`, "hi");
+
+  setz("push", "run"); await pause(700); log("GitHub hat den Commit. Der Roboter startet einen frischen Ubuntu-Rechner."); setz("push", "ok");
+
+  setz("test", "run"); log("$ npm ci && npm test"); await pause(1300);
+  if ($("f-test").checked) { log("✗ jedes Thema hat Wörter für jedes Niveau", "bad"); log("  AssertionError: Restaurant B1 ist leer", "bad"); return ende(stop("test", ["Der Test hat dich gerettet", "Ohne Test wären die kaputten Wörter bei allen Nutzern gelandet. Je mehr gute Tests, desto ruhiger schläfst du."])); }
+  log("✓ jedes Thema hat Wörter für jedes Niveau", "ok"); log("pass 1 · fail 0", "ok"); setz("test", "ok");
+
+  setz("audit", "run"); log("$ npm audit --audit-level=high"); await pause(900);
+  if ($("f-vuln").checked) { log("1 high severity vulnerability in einer Abhängigkeit", "bad"); log("Lösung: npm audit fix oder Paket aktualisieren", "bad"); return ende(stop("audit", ["Sicherheitslücke gefunden", "Fast jede App benutzt fremde Bibliotheken. Werden darin Lücken bekannt, merkt es die Pipeline, bevor ein Angreifer sie ausnutzen kann. Mehr dazu in Kapitel 4."])); }
+  log("found 0 vulnerabilities", "ok"); setz("audit", "ok");
+
+  setz("build", "run"); log(`$ docker build -t ghcr.io/…/vokabel-app:${sha} .`); await pause(1300);
+  log("Step FROM node:22-alpine … COPY src … fertig (58 MB)", "ok"); setz("build", "ok");
+
+  setz("reg", "run"); log(`$ docker push ghcr.io/…/vokabel-app:${sha}`); await pause(800); log("Image liegt in der Registry.", "ok"); setz("reg", "ok");
+
+  setz("staging", "run"); log(`$ kubectl -n test set image deployment/vokabel-app app=…:${sha}`); await pause(1000);
+  setzeEnv("test", neu);
+  log("Prüfe GET /api/gesundheit in der Test-Umgebung …"); await pause(900);
+  if ($("f-smoke").checked) { log("✗ Pod startet nicht: Readiness-Check schlägt fehl (Port 3000 nicht erreichbar)", "bad"); return ende(stop("staging", ["Gut, dass es die Test-Umgebung gibt", "Die Unit-Tests waren grün, aber die App lief im Cluster trotzdem nicht. Solche Fehler fängt erst die Test-Umgebung. Die Produktion hat davon nichts gemerkt."])); }
+  log('✓ 200 OK {"status":"ok"}', "ok"); setz("staging", "ok");
+
+  if ($("f-ok").checked) {
+    setz("approve", "wait"); log("Warte auf Freigabe durch einen Menschen …", "hi");
+    $("approve").disabled = false; $("approve").focus();
+    await new Promise((r) => (freigabe = r));
+    $("approve").disabled = true; log("Freigegeben.", "ok"); setz("approve", "ok");
+  } else { setz("approve", "skip"); log("Keine Freigabe nötig: Continuous Deployment fährt direkt weiter.", "hi"); }
+
+  setz("prod", "run"); log(`$ kubectl -n produktion set image deployment/vokabel-app app=…:${sha}`);
+  for (let i = 1; i <= 3; i++) { await pause(600); log(`Pod ${i}/3 auf neue Version umgestellt`); }
+  setzeEnv("prod", neu); setz("prod", "ok"); version++;
+  log("🎉 Neue Version ist live. Niemand musste etwas von Hand machen.", "ok");
+  lehre("Geschafft", "Vom Push bis zu den Nutzern in wenigen Minuten. Wie das Umstellen der Pods ohne Ausfall funktioniert, siehst du in Kapitel 3.");
+  ende();
+}
+function ende() { laeuft = false; $("push").disabled = false; }
+$("push").onclick = push;
+$("approve").onclick = () => freigabe && freigabe();
+malePipe();
+
+// ---------- Workflow-Datei mit Erklärungen ----------
+const Y = [
+  ["name: Bauen und ausliefern", "Der Name, den du auf GitHub im Reiter „Actions“ siehst."],
+  ["on:", "Wann soll der Roboter loslegen?"],
+  ["  push:", ""],
+  ["    branches: [main]", "Nur bei einem Push auf <code>main</code>. Auf Feature-Branches wie <code>feature/oberflaeche</code> könnte man nur testen, ohne auszuliefern."],
+  ["", ""],
+  ["jobs:", "Eine Pipeline besteht aus Jobs. Jeder Job läuft auf einem frischen, leeren Rechner."],
+  ["  pruefen-und-bauen:", ""],
+  ["    runs-on: ubuntu-latest", "Der Roboter bekommt einen frischen Ubuntu-Rechner. Nach dem Job wird er weggeworfen. So stört nichts von früheren Läufen."],
+  ["    permissions:", "Was darf der Roboter? So wenig wie möglich: Code lesen und Images hochladen, sonst nichts. Das ist ein Sicherheitsprinzip (Kapitel 4)."],
+  ["      contents: read", ""],
+  ["      packages: write", ""],
+  ["    steps:", "Die Schritte laufen nacheinander. Schlägt einer fehl, hören alle folgenden auf."],
+  ["      - uses: actions/checkout@v4", "Holt deinen Code aus dem Repository auf den Roboter-Rechner. <code>uses</code> bedeutet: Nimm einen fertigen Baustein von jemand anderem."],
+  ["      - uses: actions/setup-node@v4", "Installiert Node.js."],
+  ["        with: { node-version: 22 }", "Die gleiche Version wie im Dockerfile, damit Tests und Image zusammenpassen."],
+  ["      - run: npm ci", "Installiert genau die Versionen aus <code>package-lock.json</code>. Anders als <code>npm install</code> ändert <code>npm ci</code> nichts daran."],
+  ["      - run: npm test", "Deine Tests. Ist einer rot, bricht alles ab."],
+  ["      - run: npm audit --audit-level=high", "Prüft alle Bibliotheken gegen eine Liste bekannter Sicherheitslücken."],
+  ["      - uses: docker/login-action@v3", "Meldet sich bei der Registry an."],
+  ["        with:", ""],
+  ["          registry: ghcr.io", "Die GitHub Container Registry."],
+  ["          username: ${{ github.actor }}", "<code>${{ … }}</code> sind Platzhalter. GitHub setzt dort den Namen ein, der gepusht hat."],
+  ["          password: ${{ secrets.GITHUB_TOKEN }}", "Ein Passwort, das GitHub nur für diesen einen Lauf erzeugt. Es steht nirgends im Code und ist nach dem Lauf wertlos."],
+  ["      - uses: docker/build-push-action@v6", "Baut das Image nach deinem Dockerfile und lädt es hoch."],
+  ["        with:", ""],
+  ["          push: true", ""],
+  ["          tags: ghcr.io/carlplagens/vokabel-app:${{ github.sha }}", "Der Image-Name endet mit der Commit-Nummer. So weißt du immer, welcher Code drinsteckt."],
+  ["", ""],
+  ["  ausliefern:", "Der zweite Job."],
+  ["    needs: pruefen-und-bauen", "Startet erst, wenn der erste Job grün ist."],
+  ["    environment: produktion", "Auf GitHub kann man einstellen, dass jemand diese Umgebung erst freigeben muss. Das ist der Schritt „Freigabe“ in der Simulation."],
+  ["    runs-on: ubuntu-latest", ""],
+  ["    steps:", ""],
+  ["      - run: kubectl set image deployment/vokabel-app app=ghcr.io/carlplagens/vokabel-app:${{ github.sha }}", "Sagt dem Cluster: Nimm ab jetzt das neue Image. Kubernetes tauscht die Pods dann einzeln aus (Rolling Update, Kapitel 3)."],
+];
+const escH = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+$("yaml").innerHTML = Y.map(([z, e], i) => `<span class="ln${e ? " has" : ""}" data-i="${i}" ${e ? 'tabindex="0" role="button"' : ""}>${escH(z) || " "}</span>`).join("");
+function erklaere(i) {
+  const [z, e] = Y[i];
+  if (!e) return;
+  document.querySelectorAll(".yaml .ln").forEach((l) => l.classList.toggle("sel", +l.dataset.i === i));
+  $("yexp").innerHTML = `<p class="mono" style="font-weight:700">${escH(z.trim())}</p><p style="margin:0">${e}</p>`;
+}
+$("yaml").addEventListener("click", (ev) => { const l = ev.target.closest(".ln"); if (l) erklaere(+l.dataset.i); });
+$("yaml").addEventListener("keydown", (ev) => { const l = ev.target.closest(".ln"); if (l && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); erklaere(+l.dataset.i); } });
+erklaere(0);
+}
+</script>
+</body>
+</html>
