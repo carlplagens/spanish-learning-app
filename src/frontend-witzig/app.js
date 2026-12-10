@@ -1,3 +1,4 @@
+import { vorlesen, gemerktesTempo, tempoSpeicher } from "./sprache.js";
 // Witzige Sprüche für Niveaus und Themen
 const NIVEAU_SPRUECHE = {
   A1: "Hola-Anfänger",
@@ -233,7 +234,7 @@ function baueKarte(wort, index) {
 
   // 🔊 liest erst das Wort, dann den Beispielsatz
   const sprechen = knopfMit("🔊", "Wort und Beispielsatz vorlesen", "sprechen");
-  sprechen.addEventListener("click", () => vorlesen(`${wort.spanisch}. ${wort.beispiel ?? ""}`, sprechen));
+  sprechen.addEventListener("click", () => vorlesen(`${wort.spanisch}. ${wort.beispiel ?? ""}`, { knopf: sprechen, tempo: Number(tempo.value), beiFehler: zeigeFehler }));
 
   const gewusst = knopfMit("✓ Gewusst", "Gewusst", "gewusst-knopf");
   gewusst.addEventListener("click", () => bewerte(li, "gewusst"));
@@ -271,68 +272,19 @@ function aktualisiereFortschritt() {
   }
 }
 
-// --- Vorlesen mit der Web Speech API (Sprachausgabe des Browsers) ---
-// Spanische Stimme suchen: zuerst es-ES (Spanien), sonst irgendeine spanische
-function spanischeStimme() {
-  const stimmen = speechSynthesis.getVoices();
-  return stimmen.find((s) => s.lang === "es-ES") ?? stimmen.find((s) => s.lang.startsWith("es")) ?? null;
-}
-// Chrome lädt die Stimmen erst nach und nach: einmal anstoßen
-if ("speechSynthesis" in window) speechSynthesis.getVoices();
-
+// --- Vorlesen: die Sprachausgabe steckt in sprache.js ---
 // --- Bonus: Schieberegler für das Sprechtempo (0,5 bis 1,2), wird im Browser gemerkt ---
 const tempo = document.getElementById("tempo");
 const tempoAnzeige = document.getElementById("tempo-wert");
-tempo.value = localStorage.getItem("sprechtempo") ?? "0.85"; // Standard: etwas langsamer als normal
+tempo.value = gemerktesTempo();
 function zeigeTempo() {
   tempoAnzeige.textContent = `${Number(tempo.value).toFixed(2).replace(".", ",")}×`;
 }
 tempo.addEventListener("input", () => {
-  localStorage.setItem("sprechtempo", tempo.value);
+  localStorage.setItem(tempoSpeicher, tempo.value);
   zeigeTempo();
 });
 zeigeTempo();
-
-let aktuellerSatz = null; // Verweis behalten, sonst räumt Chrome den Satz manchmal zu früh weg
-
-// knopf (optional): der 🔊-Knopf, er leuchtet, solange gesprochen wird
-function vorlesen(text, knopf, ohneStimme = false) {
-  if (!("speechSynthesis" in window)) {
-    zeigeFehler("Dein Browser ist leider stumm wie ein Fisch. 🐟");
-    return;
-  }
-  speechSynthesis.cancel(); // was gerade läuft, abbrechen
-  speechSynthesis.resume(); // Chrome bleibt sonst manchmal in „Pause“ hängen
-
-  const satz = new SpeechSynthesisUtterance(text);
-  satz.lang = "es-ES";
-  satz.rate = Number(tempo.value); // vom Schieberegler, 1 = normal
-  const stimme = ohneStimme ? null : spanischeStimme();
-  if (stimme) satz.voice = stimme;
-  aktuellerSatz = satz;
-
-  let gestartet = false;
-  satz.onstart = () => {
-    gestartet = true;
-    knopf?.classList.add("spricht");
-  };
-  satz.onend = () => knopf?.classList.remove("spricht");
-  satz.onerror = (event) => {
-    knopf?.classList.remove("spricht");
-    if (event.error === "canceled" || event.error === "interrupted") return; // neuer Klick, kein Fehler
-    // Online-Stimme (z. B. „Google español“) kaputt? Einmal mit der Standardstimme versuchen
-    if (stimme && !stimme.localService) return vorlesen(text, knopf, true);
-    zeigeFehler(`Die Sprachausgabe hat nicht geklappt (${event.error}). Bist du online? Die spanischen Stimmen von Chrome brauchen Internet.`);
-  };
-  // Startet nach 4 Sekunden nichts, Bescheid geben statt still zu bleiben
-  setTimeout(() => {
-    if (!gestartet && aktuellerSatz === satz) {
-      zeigeFehler("Die Sprachausgabe startet nicht. Lade die Seite neu und versuch es noch einmal.");
-    }
-  }, 4000);
-
-  speechSynthesis.speak(satz);
-}
 
 // --- Konfetti, wenn alles gewusst ist ---
 function konfetti() {

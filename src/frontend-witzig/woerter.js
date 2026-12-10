@@ -2,6 +2,8 @@ import { listen } from "./wortlisten-daten.js";
 import { konjugiere, PERSONEN } from "./konjugation.js";
 import { plural } from "./plural.js";
 import { steigere } from "./steigerung.js";
+import { beispielsaetze } from "./beispielsaetze.js";
+import { vorlesen } from "./sprache.js";
 
 const bereich = document.getElementById("listen");
 const suche = document.getElementById("suche");
@@ -78,6 +80,14 @@ const gebaut = listen.map((liste) => {
   const zeilen = liste.woerter.map(([spanisch, deutsch, grammatik = "", thema = ""]) => {
     const zeile = baue("li");
     const links = baue("span", "es", spanisch);
+    // 🔊 liest das Wort und einen Beispielsatz vor
+    const sprechKnopf = baue("button", "sprech-knopf", "🔊");
+    sprechKnopf.type = "button";
+    sprechKnopf.title = "Wort und Beispielsatz vorlesen";
+    sprechKnopf.setAttribute("aria-label", `${spanisch} mit Beispielsatz vorlesen`);
+    sprechKnopf.dataset.liste = liste.titel;
+    sprechKnopf.dataset.wort = spanisch;
+    sprechKnopf.dataset.thema = thema;
     if (grammatik) links.append(baue("span", "zusatz", grammatik));
     if (thema) links.append(baue("span", "thema", thema));
     // Knopf zum Aufklappen: Plural, Konjugation oder Steigerung
@@ -94,7 +104,7 @@ const gebaut = listen.map((liste) => {
     // Ein Knopf, damit man das verdeckte Wort antippen kann
     const rechts = baue("button", "de", deutsch);
     rechts.type = "button";
-    zeile.append(links, rechts);
+    zeile.append(sprechKnopf, links, rechts);
     ul.append(zeile);
     // Suchtext einmal vorbereiten statt bei jedem Tastendruck
     return { zeile, ausApp: Boolean(thema), suchtext: vereinfache(`${spanisch} ${deutsch} ${grammatik} ${thema}`) };
@@ -219,9 +229,70 @@ function schalteFormen(knopf) {
   knopf.textContent = `${AUFKLAPPEN[liste].text} ${kasten.hidden ? "▾" : "▴"}`;
 }
 
+// --- Beispielsätze ---
+// Wörter aus den Karten: Satz vom Server (/api/uebung), je Thema und Niveau nur EINMAL laden.
+// Alle anderen: Satz aus beispielsaetze.js.
+const geladeneThemen = new Map();
+function ladeThema(themaUndNiveau) {
+  if (!geladeneThemen.has(themaUndNiveau)) {
+    const trenner = themaUndNiveau.lastIndexOf(" "); // „Auf dem Klo A1“ → „Auf dem Klo“ + „A1“
+    const adresse = `/api/uebung?${new URLSearchParams({
+      thema: themaUndNiveau.slice(0, trenner),
+      niveau: themaUndNiveau.slice(trenner + 1),
+    })}`;
+    const anfrage = fetch(adresse).then((antwort) => {
+      if (!antwort.ok) throw new Error(`Fehler ${antwort.status}`);
+      return antwort.json();
+    });
+    anfrage.catch(() => geladeneThemen.delete(themaUndNiveau)); // beim nächsten Klick neu versuchen
+    geladeneThemen.set(themaUndNiveau, anfrage);
+  }
+  return geladeneThemen.get(themaUndNiveau);
+}
+
+async function findeBeispiel({ liste, wort, thema }) {
+  if (thema) {
+    const woerter = await ladeThema(thema);
+    const treffer = woerter.find((eintrag) => [wort, zumSprechen(wort)].includes(eintrag.spanisch)); // „crudo, -a“ heißt in den Karten „crudo“
+    if (treffer?.beispiel) return [treffer.beispiel, treffer.beispiel_deutsch];
+  }
+  return beispielsaetze[liste]?.[wort] ?? null;
+}
+
+// „pequeño, -a“ → „pequeño“, „ni … ni“ → „ni ni“: so klingt es beim Vorlesen richtig
+const zumSprechen = (wort) => wort.replace(/, -\p{L}+$/u, "").replace(/…/g, " ");
+
+async function sprichBeispiel(knopf) {
+  const zeile = knopf.closest("li");
+  let kasten = zeile.querySelector(".beispielsatz");
+  if (!kasten) {
+    kasten = baue("p", "beispielsatz");
+    zeile.append(kasten);
+  }
+  let satz = null;
+  try {
+    satz = await findeBeispiel(knopf.dataset);
+  } catch {
+    kasten.replaceChildren(baue("span", "satz-fehler", "Den Beispielsatz konnte ich nicht laden. Läuft der Server? (npm run start2)"));
+  }
+  if (satz) kasten.replaceChildren(baue("span", "satz-es", satz[0]), baue("span", "satz-de", satz[1]));
+  else if (!kasten.firstChild) kasten.remove();
+
+  const text = satz ? `${zumSprechen(knopf.dataset.wort)}. ${satz[0]}` : zumSprechen(knopf.dataset.wort);
+  vorlesen(text, {
+    knopf,
+    beiFehler: (meldung) => {
+      zeile.append(kasten);
+      kasten.replaceChildren(baue("span", "satz-fehler", meldung));
+    },
+  });
+}
+
 bereich.addEventListener("click", (event) => {
   const formenKnopf = event.target.closest(".formen-knopf");
   if (formenKnopf) return schalteFormen(formenKnopf);
+  const sprechKnopf = event.target.closest(".sprech-knopf");
+  if (sprechKnopf) return sprichBeispiel(sprechKnopf);
   // Verdecktes Wort antippen: Lösung zeigen
   const knopf = event.target.closest(".de");
   if (knopf) knopf.classList.toggle("offen");

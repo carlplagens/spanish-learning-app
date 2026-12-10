@@ -470,7 +470,7 @@ kbd {
 .liste ul { list-style: none; margin: 0; padding: 0; }
 .liste li {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto 1fr 1fr; /* 🔊 | spanisch | deutsch */
   gap: 10px;
   align-items: center;
   padding: 9px 0;
@@ -561,6 +561,36 @@ kbd {
 .liste.zu h2 { margin-bottom: 0; }
 /* Offene Listen beginnen in einer neuen Reihe unter den geschlossenen */
 .liste.zu + .liste:not(.zu) { grid-column-start: 1; }
+
+/* 🔊 in den Wortlisten und der Beispielsatz darunter */
+.liste .sprech-knopf {
+  align-self: start;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+  vertical-align: 1px;
+}
+.liste .sprech-knopf:hover { background: var(--knopf-dunkel); }
+.liste .sprech-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .sprech-knopf.spricht { animation: puls 1s infinite; }
+.liste .beispielsatz {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: light-dark(#ffe3e5, #3d0d10);
+  font-size: 15px;
+}
+.liste .satz-es { font-weight: 700; font-style: italic; }
+.liste .satz-de, .liste .satz-fehler { font-size: 14px; color: var(--leise); }
+.verdeckt .beispielsatz .satz-de { display: none; } /* beim Verdecken auch die Übersetzung verstecken */
 
 /* Konjugation bei Verben */
 .liste .formen-knopf {
