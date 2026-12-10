@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deine Vokabel-App in der Cloud – Übersicht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kurs.css">
+<style>
+.card{display:flex;flex-direction:column;gap:6px;text-decoration:none;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:4px 4px 0 var(--line);transition:transform .15s}
+.card:hover{transform:translate(-2px,-2px)}
+.card .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--red);color:#fff;font-weight:800;font-size:20px}
+.card p{margin:0;font-size:16px;color:var(--soft)}
+.map{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700}
+.map span{padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card)}
+.map i{font-style:normal;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Kapitel">
+      <span aria-current="page">Start</span><a href="1-app-in-kubernetes.html">1 Kubernetes</a><a href="2-ci-cd.html">2 CI/CD</a><a href="3-betrieb.html">3 Betrieb</a><a href="4-sicherheit.html">4 Sicherheit</a><a href="5-kind-auf-ubuntu.html">5 kind</a>
+    </nav>
+    <h1>Deine Vokabel-App in der Cloud</h1>
+    <p class="lead">Bis jetzt läuft die App auf deinem Rechner: <code style="background:#ffffff26">npm start</code>, Browser auf, fertig. Was aber, wenn 500 Schülerinnen und Schüler gleichzeitig Vokabeln lernen wollen, dein Laptop zu ist oder jemand die App kaputt machen will? Dann braucht man einen Platz im Internet, der rund um die Uhr läuft. Profis nehmen dafür oft <b>Kubernetes</b>. In fünf Kapiteln siehst du, wie das geht. Am Ende baust du es auf deinem eigenen Notebook nach.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Der Weg deiner App, in einem Satz</h2>
+    <div class="map" aria-label="Weg vom Code zur laufenden App">
+      <span>Du schreibst Code</span><i>→</i><span>git push</span><i>→</i><span>Roboter baut ein Container-Image</span><i>→</i><span>Kubernetes startet es mehrfach</span><i>→</i><span>Nutzer lernen Vokabeln</span>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap grid">
+    <a class="card" href="1-app-in-kubernetes.html"><span class="n">1</span><h3>Wie läuft die App in Kubernetes?</h3><p>Container, Pods, Nodes, Services. Mit einem Cluster zum Anklicken, in dem du Pods abstürzen lässt.</p></a>
+    <a class="card" href="2-ci-cd.html"><span class="n">2</span><h3>Inbetriebnahme mit CI/CD</h3><p>Vom git push zur neuen Version, ohne dass ein Mensch etwas von Hand kopiert. Mit einer Pipeline, die du kaputt machen darfst.</p></a>
+    <a class="card" href="3-betrieb.html"><span class="n">3</span><h3>Betrieb: Skalierung, Kosten, Updates</h3><p>Was passiert, wenn plötzlich die ganze Schule lernt? Was kostet das? Und wie spielt man Updates ein, ohne dass jemand es merkt?</p></a>
+    <a class="card" href="4-sicherheit.html"><span class="n">4</span><h3>Schutz vor Missbrauch und Angriffen</h3><p>Spiel Angreifer gegen Verteidiger: Welche Schutzmaßnahme hält welchen Angriff auf?</p></a>
+    <a class="card" href="5-kind-auf-ubuntu.html"><span class="n">5</span><h3>Selbst ausprobieren: kind auf Ubuntu</h3><p>Schritt für Schritt einen echten Kubernetes-Cluster auf deinem Notebook. Mit Häkchen, die sich merken, wie weit du bist.</p></a>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Was du schon kannst (und hier brauchst)</h2>
+      <p>Du hast die App mit Express gebaut. Du weißt, dass Browser und Server sich über HTTP Nachrichten schicken (siehe <a href="../osi-reise-server2.html">OSI-Reise</a>). Du kennst die Shell und git. Mehr brauchst du nicht.</p>
+      <p>Kubernetes ist ein großes Thema. Profis lernen es über Monate. Hier geht es darum, die <b>Ideen</b> zu verstehen. Die Einzelheiten kannst du später nachschlagen.</p>
+    </div>
+    <div class="panel">
+      <h3>Woher kommt der Name?</h3>
+      <p style="margin:0">„Kubernetes“ ist Griechisch und heißt <b>Steuermann</b>: der, der das Schiff mit den Containern steuert. Programmierer kürzen es mit <b>K8s</b> ab: K, dann 8 Buchstaben, dann s.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p class="foot">Erstellt für das Schülerpraktikum, Dezember 2026. Alle Preise und Zahlen in den Simulationen sind Beispielwerte zum Verstehen, keine echten Angebote.</p>
+  </div>
+</footer>
+<script src="kurs.js"></script>
+</body>
+</html>

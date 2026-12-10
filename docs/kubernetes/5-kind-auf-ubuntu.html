@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Selbst ausprobieren: kind auf Ubuntu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kurs.css">
+<style>
+.prog{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line);padding:10px max(5vw,16px)}
+.prog .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.prog .m{flex:1 1 200px;height:14px;border-radius:7px;background:color-mix(in srgb,var(--line) 12%,transparent);overflow:hidden}
+.prog .m div{height:100%;background:var(--ok);transition:width .4s}
+.prog b{font-variant-numeric:tabular-nums}
+.step{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:16px 20px;margin:0 0 18px;scroll-margin-top:70px}
+.step.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 6%,var(--card))}
+.step .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.step .no{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;margin-right:8px;flex:none}
+.step.done .no{background:var(--ok)}
+.step h3{display:flex;align-items:center;font-size:20px;margin:0}
+.done-l{font-weight:700;border:2px solid var(--line);border-radius:10px;padding:2px 12px;background:var(--bg)}
+.file{font:700 13px "JetBrains Mono",monospace;display:inline-block;background:var(--yel);color:#2a0f0c;padding:2px 10px;border-radius:8px 8px 0 0;margin-top:8px}
+.file+pre{margin-top:0;border-top-left-radius:0}
+.expect{font-size:15px}
+.expect pre{font-size:13px;opacity:.9}
+.tree{font:14px/1.5 "JetBrains Mono",monospace}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Kapitel">
+      <a href="index.html">Start</a><a href="1-app-in-kubernetes.html">1 Kubernetes</a><a href="2-ci-cd.html">2 CI/CD</a><a href="3-betrieb.html">3 Betrieb</a><a href="4-sicherheit.html">4 Sicherheit</a><span aria-current="page">5 kind</span>
+    </nav>
+    <h1>Selbst ausprobieren: Kubernetes auf deinem Notebook</h1>
+    <p class="lead"><b>kind</b> heißt „Kubernetes in Docker“. Es baut einen echten Kubernetes-Cluster aus Docker-Containern, direkt auf deinem Ubuntu-Notebook. Kostenlos, ohne Cloud-Konto, und wenn etwas schiefgeht, löschst du ihn einfach und fängst neu an. Hake jeden Schritt ab, wenn er geklappt hat. Die Seite merkt sich, wie weit du bist.</p>
+  </div>
+</header>
+
+<div class="prog" aria-live="polite">
+  <div class="wrap"><b id="pt">0 von 0 Schritten</b><div class="m" aria-hidden="true"><div id="pm" style="width:0"></div></div><button class="btn" id="reset" type="button" style="min-height:36px;padding:4px 12px;font-size:14px">Häkchen zurücksetzen</button></div>
+</div>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Das brauchst du</h2>
+      <ul>
+        <li>Ubuntu 22.04 oder 24.04 (geht auch mit anderen Versionen)</li>
+        <li>mindestens 8 GB Arbeitsspeicher und 10 GB freien Platz</li>
+        <li>Internet für die Downloads</li>
+        <li>dein Passwort für <code>sudo</code></li>
+        <li>dein Projekt <code>spanish-learning-app</code> von GitHub</li>
+      </ul>
+      <p>Alle Befehle tippst du im Terminal (<kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>). Mit dem Knopf „Kopieren“ kopierst du sie, im Terminal fügst du mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>V</kbd> ein.</p>
+    </div>
+    <div class="panel">
+      <h3>Am Ende sieht dein Projekt so aus</h3>
+<pre class="tree">spanish-learning-app/
+├── <b>Dockerfile</b>          ← neu (Schritt 5)
+├── <b>.dockerignore</b>       ← neu (Schritt 5)
+├── <b>kind-config.yaml</b>    ← neu (Schritt 7)
+├── <b>k8s/</b>
+│   ├── <b>app.yaml</b>        ← neu (Schritt 9)
+│   └── <b>hpa.yaml</b>        ← neu (Bonus)
+├── package.json
+└── src/ …</pre>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap" id="steps">
+
+    <article class="step" data-id="check">
+      <div class="head"><h3><span class="no">1</span>Rechner prüfen</h3></div>
+      <p>Welcher Prozessor steckt drin, wie viel Speicher ist frei?</p>
+<pre class="cp">dpkg --print-architecture
+free -h
+df -h ~</pre>
+      <p class="expect">Die erste Zeile sagt <code>amd64</code> (Intel/AMD) oder <code>arm64</code>. Bei <code>free</code> sollte unter „total“ mindestens 7 Gi stehen.</p>
+    </article>
+
+    <article class="step" data-id="docker">
+      <div class="head"><h3><span class="no">2</span>Docker installieren</h3></div>
+      <p>kind braucht Docker, denn jeder „Computer“ im Cluster ist in Wahrheit ein Docker-Container.</p>
+<pre class="cp">sudo apt update
+sudo apt install -y docker.io
+sudo usermod -aG docker $USER</pre>
+      <p>Die letzte Zeile erlaubt dir, Docker ohne <code>sudo</code> zu benutzen. Das wirkt erst nach dem <b>Ab- und wieder Anmelden</b> (oder Neustart). Danach testen:</p>
+<pre class="cp">docker run --rm hello-world</pre>
+      <p class="expect">Erwartet: <code>Hello from Docker!</code></p>
+      <p class="note">Wer in der Gruppe <code>docker</code> ist, hat fast Administrator-Rechte. Auf deinem eigenen Notebook ist das in Ordnung, auf fremden Rechnern nicht.</p>
+    </article>
+
+    <article class="step" data-id="kubectl">
+      <div class="head"><h3><span class="no">3</span>kubectl installieren</h3></div>
+      <p><code>kubectl</code> ist dein Bestelltelefon zu Kubernetes. Dieser Befehl holt automatisch die neueste stabile Version:</p>
+<pre class="cp">ARCH=$(dpkg --print-architecture)
+curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/${ARCH}/kubectl"
+sudo install -m 0755 kubectl /usr/local/bin/kubectl
+rm kubectl
+kubectl version --client</pre>
+      <p class="expect">Erwartet: <code>Client Version: v1.…</code></p>
+    </article>
+
+    <article class="step" data-id="kind">
+      <div class="head"><h3><span class="no">4</span>kind installieren</h3></div>
+      <p>Auch hier wird die neueste Version automatisch von GitHub geholt:</p>
+<pre class="cp">ARCH=$(dpkg --print-architecture)
+KIND_VERSION=$(curl -s https://api.github.com/repos/kubernetes-sigs/kind/releases/latest | grep -Po '"tag_name": "\K[^"]+')
+echo "Installiere kind $KIND_VERSION"
+curl -Lo ./kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-${ARCH}"
+sudo install -m 0755 kind /usr/local/bin/kind
+rm kind
+kind version</pre>
+      <p class="expect">Erwartet: <code>kind v0.… go… linux/amd64</code>. Steht bei „Installiere kind“ nichts hinter dem Wort, hat GitHub nicht geantwortet: Schau auf <a href="https://kind.sigs.k8s.io/docs/user/quick-start/#installation">kind.sigs.k8s.io</a> nach der Version und setz sie von Hand ein, z. B. <code>KIND_VERSION=v0.…</code>.</p>
+    </article>
+
+    <article class="step" data-id="dockerfile">
+      <div class="head"><h3><span class="no">5</span>Dockerfile anlegen</h3></div>
+      <p>Geh in dein Projekt (<code>cd ~/spanish-learning-app</code> oder wo es liegt) und leg in VS Code zwei neue Dateien im obersten Ordner an.</p>
+      <span class="file">Dockerfile</span>
+<pre class="cp"># Startpunkt: ein kleines Linux mit Node.js 22
+FROM node:22-alpine
+WORKDIR /app
+
+# Erst nur die Paketlisten kopieren und Express installieren.
+# Docker merkt sich diesen Schritt und muss ihn nur wiederholen,
+# wenn sich package.json ändert.
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+# Dann deinen Code
+COPY src ./src
+
+# Als normaler Nutzer laufen, nicht als root.
+# 1000 ist der Nutzer "node" im Image. Kubernetes braucht die Zahl,
+# um prüfen zu können, dass es nicht root ist.
+USER 1000
+EXPOSE 3000
+CMD ["node", "src/backend/server.js"]</pre>
+      <span class="file">.dockerignore</span>
+<pre class="cp">node_modules
+.env
+.git
+docs</pre>
+      <p>Die <code>.dockerignore</code> sorgt dafür, dass deine <code>.env</code> mit dem KI-Schlüssel <b>nie</b> ins Image kommt.</p>
+    </article>
+
+    <article class="step" data-id="build">
+      <div class="head"><h3><span class="no">6</span>Image bauen und testen</h3></div>
+<pre class="cp">docker build -t vokabel-app:v1 .
+docker run --rm --init -p 3000:3000 vokabel-app:v1</pre>
+      <p>Öffne <a href="http://localhost:3000">http://localhost:3000</a>. Läuft die App? Dann im Terminal mit <kbd>Strg</kbd>+<kbd>C</kbd> beenden.</p>
+      <p class="note"><code>--init</code> sorgt dafür, dass <kbd>Strg</kbd>+<kbd>C</kbd> funktioniert. Ohne fängt deine App das Signal nicht ab, und das Programm mit der Nummer 1 in einem Container ignoriert es dann (siehe „Sauber aufhören“ in Kapitel 3).</p>
+    </article>
+
+    <article class="step" data-id="cluster">
+      <div class="head"><h3><span class="no">7</span>Cluster erzeugen</h3></div>
+      <p>Der Cluster bekommt drei „Computer“: eine Control Plane und zwei Worker. Port 8080 auf deinem Notebook wird zum Cluster durchgereicht.</p>
+      <span class="file">kind-config.yaml</span>
+<pre class="cp">kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080   # Port im Cluster (NodePort)
+        hostPort: 8080         # Port auf deinem Notebook
+  - role: worker
+  - role: worker</pre>
+<pre class="cp">kind create cluster --name vokabeln --config kind-config.yaml
+kubectl get nodes</pre>
+      <div class="expect">Nach ein bis zwei Minuten erwartet:
+<pre>NAME                     STATUS   ROLES           AGE
+vokabeln-control-plane   Ready    control-plane   1m
+vokabeln-worker          Ready    &lt;none&gt;          40s
+vokabeln-worker2         Ready    &lt;none&gt;          40s</pre></div>
+      <p>Schau mal mit <code>docker ps</code>: Jeder Node ist ein Docker-Container.</p>
+    </article>
+
+    <article class="step" data-id="load">
+      <div class="head"><h3><span class="no">8</span>Image in den Cluster laden</h3></div>
+      <p>In der Cloud würde der Cluster das Image aus einer Registry holen. Bei kind schiebst du es direkt hinein:</p>
+<pre class="cp">kind load docker-image vokabel-app:v1 --name vokabeln</pre>
+    </article>
+
+    <article class="step" data-id="apply">
+      <div class="head"><h3><span class="no">9</span>App ausrollen</h3></div>
+      <p>Leg den Ordner <code>k8s</code> an und darin diese Datei. Sie enthält Deployment und Service aus Kapitel 1, die Probes aus Kapitel 3 und den Container-Schutz aus Kapitel 4.</p>
+      <span class="file">k8s/app.yaml</span>
+<pre class="cp">apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vokabel-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: vokabel-app
+  template:
+    metadata:
+      labels:
+        app: vokabel-app
+    spec:
+      containers:
+        - name: app
+          image: vokabel-app:v1
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/gesundheit
+              port: 3000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/gesundheit
+              port: 3000
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vokabel-app
+spec:
+  type: NodePort
+  selector:
+    app: vokabel-app
+  ports:
+    - port: 80
+      targetPort: 3000
+      nodePort: 30080</pre>
+<pre class="cp">kubectl apply -f k8s/app.yaml
+kubectl get pods -o wide</pre>
+      <p class="expect">Wiederhole den zweiten Befehl, bis alle drei Pods <code>Running</code> und <code>1/1</code> bei READY zeigen. In der Spalte NODE siehst du, wie sie auf die Worker verteilt sind.</p>
+      <p>🎉 Öffne <a href="http://localhost:8080">http://localhost:8080</a>. Das ist deine App, diesmal aus Kubernetes.</p>
+    </article>
+
+    <article class="step" data-id="play">
+      <div class="head"><h3><span class="no">10</span>Experimente: Mach was kaputt!</h3></div>
+      <p><b>Selbstheilung.</b> Öffne ein zweites Terminal und lass dort laufen:</p>
+<pre class="cp">kubectl get pods -w</pre>
+      <p>Im ersten Terminal löschst du einen Pod. Den Namen kopierst du aus der Liste:</p>
+<pre class="cp">kubectl delete pod vokabel-app-xxxxxxxxxx-xxxxx</pre>
+      <p>Im zweiten Terminal siehst du sofort einen neuen Pod entstehen. Genau wie im Cluster aus Kapitel 1.</p>
+      <p><b>Skalieren.</b></p>
+<pre class="cp">kubectl scale deployment vokabel-app --replicas=6
+kubectl scale deployment vokabel-app --replicas=2</pre>
+      <p><b>Logs lesen.</b> Klick in der App ein paar Mal herum, dann:</p>
+<pre class="cp">kubectl logs -l app=vokabel-app --prefix</pre>
+      <p><b>Ein ganzer Node fällt aus.</b> Stopp einen Worker und beobachte, was mit seinen Pods passiert (das dauert ein paar Minuten, so lange wartet Kubernetes, ob er zurückkommt):</p>
+<pre class="cp">docker stop vokabeln-worker2
+kubectl get nodes
+docker start vokabeln-worker2</pre>
+    </article>
+
+    <article class="step" data-id="update">
+      <div class="head"><h3><span class="no">11</span>Rolling Update und Rollback</h3></div>
+      <p>Ändere etwas Sichtbares, zum Beispiel die Überschrift in <code>src/frontend/index.html</code>. Dann Version 2 bauen, laden und ausrollen:</p>
+<pre class="cp">docker build -t vokabel-app:v2 .
+kind load docker-image vokabel-app:v2 --name vokabeln
+kubectl set image deployment/vokabel-app app=vokabel-app:v2
+kubectl rollout status deployment/vokabel-app</pre>
+      <p>Seite neu laden: Die Änderung ist da. Gefällt sie dir nicht?</p>
+<pre class="cp">kubectl rollout undo deployment/vokabel-app
+kubectl rollout history deployment/vokabel-app</pre>
+      <p class="note">Probier auch, was passiert, wenn du ein Image angibst, das es nicht gibt, z. B. <code>vokabel-app:v99</code>. Die alten Pods laufen weiter.</p>
+    </article>
+
+    <article class="step" data-id="hpa">
+      <div class="head"><h3><span class="no">12</span>Bonus: automatische Skalierung</h3></div>
+      <p>Der Autoscaler braucht Messwerte. Die liefert der <b>metrics-server</b>. In kind braucht er eine kleine Extra-Einstellung, weil die Nodes keine offiziellen Zertifikate haben:</p>
+<pre class="cp">kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl patch -n kube-system deployment metrics-server --type=json \
+  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'</pre>
+      <p>Nach einer Minute sollte das gehen: <code>kubectl top pods</code>. Dann den Autoscaler anlegen:</p>
+      <span class="file">k8s/hpa.yaml</span>
+<pre class="cp">apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vokabel-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vokabel-app
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70</pre>
+<pre class="cp">kubectl apply -f k8s/hpa.yaml
+kubectl get hpa -w</pre>
+      <p>In einem zweiten Terminal erzeugst du Last: Ein kleiner Pod ruft die App ununterbrochen auf.</p>
+<pre class="cp">kubectl run last --image=busybox:1.36 --restart=Never -- \
+  /bin/sh -c "while true; do wget -q -O- http://vokabel-app/api/themen &gt; /dev/null; done"</pre>
+      <p>Beobachte, wie TARGETS über 70 % steigt und REPLICAS wächst. Dann die Last wieder abschalten und ein paar Minuten warten, bis der Autoscaler abbaut:</p>
+<pre class="cp">kubectl delete pod last</pre>
+    </article>
+
+    <article class="step" data-id="clean">
+      <div class="head"><h3><span class="no">13</span>Aufräumen</h3></div>
+      <p>Der Cluster braucht Speicher und Akku, auch wenn du nichts machst. Wenn du fertig bist:</p>
+<pre class="cp">kind delete cluster --name vokabeln</pre>
+      <p>Alles weg. Morgen baust du ihn mit Schritt 7 bis 9 in zwei Minuten wieder auf. Das ist der große Vorteil, wenn alles in YAML-Dateien steht.</p>
+    </article>
+
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Wenn etwas nicht klappt</h2>
+    <p>Fast jeder Fehler steht in einem dieser drei Befehle:</p>
+<pre class="cp">kubectl get pods
+kubectl describe pod NAME-DES-PODS     # ganz unten: Events
+kubectl logs NAME-DES-PODS --previous  # Ausgabe vor dem letzten Absturz</pre>
+    <table>
+      <thead><tr><th>Das siehst du</th><th>Das steckt dahinter</th><th>Das hilft</th></tr></thead>
+      <tbody>
+        <tr><td><code>permission denied … docker.sock</code></td><td>Du bist noch nicht in der Gruppe <code>docker</code> angemeldet.</td><td>Ab- und wieder anmelden (Schritt 2).</td></tr>
+        <tr><td>Pod: <code>ErrImagePull</code> oder <code>ImagePullBackOff</code></td><td>Kubernetes findet das Image nicht und versucht es im Internet.</td><td><code>kind load docker-image …</code> vergessen? Tippfehler im Namen? Kein <code>:latest</code> verwenden.</td></tr>
+        <tr><td>Pod: <code>CreateContainerConfigError</code>, „non-numeric user“</td><td>Im Dockerfile steht <code>USER node</code> statt einer Zahl.</td><td><code>USER 1000</code> eintragen, neu bauen, neu laden.</td></tr>
+        <tr><td>Pod: <code>CrashLoopBackOff</code></td><td>Die App startet und stürzt gleich wieder ab.</td><td><code>kubectl logs … --previous</code> zeigt die Fehlermeldung von Node.js.</td></tr>
+        <tr><td>Pod läuft, aber READY <code>0/1</code></td><td>Die Readiness-Probe bekommt keine Antwort von <code>/api/gesundheit</code>.</td><td>Port richtig? Startet <code>server.js</code> wirklich auf 3000?</td></tr>
+        <tr><td>localhost:8080 lädt nicht</td><td>Cluster ohne <code>--config kind-config.yaml</code> erzeugt, oder Port 8080 ist schon belegt.</td><td>Cluster löschen und mit Config neu bauen. Notlösung: <code>kubectl port-forward service/vokabel-app 8080:80</code></td></tr>
+        <tr><td><code>kind create cluster</code> bricht ab, „too many open files“</td><td>Ubuntu erlaubt zu wenige Datei-Beobachter für drei Nodes.</td><td><code>sudo sysctl fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=512</code></td></tr>
+        <tr><td><code>kubectl delete pod</code> dauert 30 Sekunden</td><td>Die App reagiert nicht auf <code>SIGTERM</code>.</td><td>SIGTERM-Handler aus Kapitel 3 einbauen.</td></tr>
+        <tr><td><code>kubectl top</code>: „Metrics API not available“</td><td>metrics-server läuft noch nicht oder ohne Patch.</td><td>Eine Minute warten, Patch aus Schritt 12 prüfen.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap two">
+    <div>
+      <h2>Und danach?</h2>
+      <ul>
+        <li>Die neuen Dateien committen (<code>git add Dockerfile .dockerignore kind-config.yaml k8s/</code>) und einen Pull Request machen.</li>
+        <li>Den Test aus Kapitel 2 schreiben und eine GitHub-Actions-Pipeline anlegen.</li>
+        <li><code>server2.js</code> im Cluster laufen lassen und die Gedächtnis-Falle aus Kapitel 1 live erleben.</li>
+        <li>Den SIGTERM-Handler einbauen und messen, wie schnell <code>kubectl delete pod</code> jetzt ist.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Zum Nachschlagen</h3>
+      <ul style="margin:0;padding-left:20px">
+        <li><a href="https://kind.sigs.k8s.io/docs/user/quick-start/">kind Quick Start</a></li>
+        <li><a href="https://kubernetes.io/de/docs/home/">Kubernetes-Dokumentation (teilweise auf Deutsch)</a></li>
+        <li><a href="https://kubernetes.io/docs/reference/kubectl/quick-reference/">kubectl Spickzettel</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap pager">
+    <a href="4-sicherheit.html"><small>Zurück</small>← 4 · Sicherheit</a>
+    <a href="index.html"><small>Fertig?</small>Zur Übersicht</a>
+  </div>
+</footer>
+
+<script src="kurs.js"></script>
+<script>
+{
+// Häkchen pro Schritt im Browser speichern (localStorage)
+const KEY = "k8s-kurs-kind-erledigt";
+let erledigt;
+try { erledigt = new Set(JSON.parse(localStorage.getItem(KEY) ?? "[]")); } catch { erledigt = new Set(); }
+const steps = [...document.querySelectorAll(".step")];
+
+steps.forEach((s) => {
+  const label = document.createElement("label");
+  label.className = "chk done-l";
+  label.innerHTML = '<input type="checkbox"> Hat geklappt';
+  const box = label.querySelector("input");
+  box.checked = erledigt.has(s.dataset.id);
+  box.addEventListener("change", () => {
+    box.checked ? erledigt.add(s.dataset.id) : erledigt.delete(s.dataset.id);
+    try { localStorage.setItem(KEY, JSON.stringify([...erledigt])); } catch {}
+    zeige();
+  });
+  s.querySelector(".head").appendChild(label);
+});
+
+function zeige() {
+  steps.forEach((s) => s.classList.toggle("done", erledigt.has(s.dataset.id)));
+  const n = steps.filter((s) => erledigt.has(s.dataset.id)).length;
+  document.getElementById("pt").textContent = n === steps.length ? `Alle ${n} Schritte geschafft! 🎉` : `${n} von ${steps.length} Schritten`;
+  document.getElementById("pm").style.width = (n / steps.length) * 100 + "%";
+}
+document.getElementById("reset").onclick = () => {
+  erledigt.clear();
+  try { localStorage.removeItem(KEY); } catch {}
+  steps.forEach((s) => (s.querySelector(".head input").checked = false));
+  zeige();
+};
+zeige();
+}
+</script>
+</body>
+</html>
