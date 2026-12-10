@@ -36,6 +36,7 @@ const leer = document.getElementById("leer");
 const anmeldung = document.getElementById("anmeldung");
 const lernbereich = document.getElementById("lernbereich");
 const lernkarten = document.getElementById("lernkarten");
+const testBereich = document.getElementById("test");
 
 const zufall = (liste) => liste[Math.floor(Math.random() * liste.length)];
 
@@ -97,6 +98,7 @@ function zeigeAnmeldung() {
   anmeldung.hidden = false;
   lernbereich.hidden = true;
   lernkarten.hidden = true;
+  testBereich.hidden = true;
   karten.replaceChildren();
   document.getElementById("name").focus();
 }
@@ -104,7 +106,7 @@ function zeigeAnmeldung() {
 function zeigeLernbereich(profil) {
   anmeldung.hidden = true;
   lernbereich.hidden = false;
-  lernkarten.hidden = false;
+  lernkarten.hidden = !testBereich.hidden; // während eines Tests bleiben die Karten weg
   document.getElementById("begruessung-name").textContent = profil.name;
   document.getElementById("begruessung-niveau").textContent = profil.niveau;
   document.getElementById("begruessung-woerter").textContent = profil.anzahlWoerter;
@@ -165,6 +167,8 @@ async function holeWoerter(event) {
   meldung.textContent = zufall(LADE_SPRUECHE);
   karten.replaceChildren(); // leeren ohne innerHTML
   leer.hidden = true;
+  testBereich.hidden = true; // ¡Vamos! beendet die Testansicht
+  lernkarten.hidden = false;
   document.getElementById("fortschritt").hidden = true;
 
   try {
@@ -299,6 +303,169 @@ function konfetti() {
     stueck.addEventListener("animationend", () => stueck.remove());
   }
 }
+
+// --- Vokabeltest mit Leitner-Boxen ---
+// Ablauf: POST /api/test/start → je Frage POST /api/test/:id/antwort → Ergebnis
+const testTeile = Object.fromEntries(
+  ["frage", "ende", "stand", "thema", "balken", "aufgabe", "wort", "vorlesen", "formular", "antwort", "pruefen",
+    "rueckmeldung", "urteil", "hinweis", "box", "weiter", "ergebnis", "zusatz", "wiederholen", "zurueck", "start"]
+    .map((teil) => [teil, document.getElementById(`test-${teil}`)]),
+);
+let laufenderTest = null; // { testId, thema, fragen, nr, richtig, fast }
+
+const URTEILE = {
+  richtig: { text: "✓ ¡Correcto!", klasse: "gut" },
+  fast: { text: "≈ ¡Casi! Fast richtig", klasse: "mittel" },
+  falsch: { text: "✗ Leider falsch", klasse: "schlecht" },
+};
+
+async function starteTest(thema) {
+  testTeile.start.disabled = true;
+  testTeile.wiederholen.disabled = true;
+  meldung.textContent = "";
+  meldung.className = "meldung";
+  try {
+    const antwort = await fetch("/api/test/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ thema }),
+    });
+    const ergebnis = await antwort.json();
+    if (antwort.status === 401) {
+      zeigeAnmeldung();
+      return zeigeFehler("Bitte melde dich (wieder) an.");
+    }
+    if (!antwort.ok) return zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
+
+    laufenderTest = { ...ergebnis, nr: 0, richtig: 0, fast: 0 };
+    lernkarten.hidden = true;
+    testBereich.hidden = false;
+    testTeile.frage.hidden = false;
+    testTeile.ende.hidden = true;
+    testTeile.thema.textContent = `${THEMEN_EMOJIS[thema] ?? "✨"} ${thema}`;
+    zeigeTestfrage();
+    testBereich.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch {
+    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+  } finally {
+    testTeile.start.disabled = false;
+    testTeile.wiederholen.disabled = false;
+  }
+}
+
+function zeigeTestfrage() {
+  const { fragen, nr } = laufenderTest;
+  const frage = fragen[nr];
+  testTeile.stand.textContent = `Frage ${nr + 1} von ${fragen.length}`;
+  testTeile.balken.style.width = `${(nr / fragen.length) * 100}%`;
+  testTeile.aufgabe.textContent = frage.aufgabe;
+  testTeile.wort.textContent = frage.wort;
+  testTeile.wort.lang = frage.sprache;
+  // Erkennen: Spanisch sehen UND hören. Schreiben: nur Deutsch, sonst wäre es zu leicht.
+  testTeile.vorlesen.hidden = frage.typ !== "erkennen";
+  testTeile.antwort.value = "";
+  testTeile.antwort.className = "";
+  testTeile.antwort.disabled = false;
+  testTeile.antwort.placeholder = frage.typ === "erkennen" ? "auf Deutsch …" : "auf Spanisch …";
+  testTeile.antwort.lang = frage.typ === "erkennen" ? "de" : "es";
+  testTeile.pruefen.disabled = false;
+  testTeile.pruefen.hidden = false;
+  testTeile.rueckmeldung.hidden = true;
+  testTeile.antwort.focus({ preventScroll: true });
+  if (frage.typ === "erkennen") sprichTestwort();
+}
+
+function sprichTestwort() {
+  vorlesen(testTeile.wort.textContent, { knopf: testTeile.vorlesen, tempo: Number(tempo.value), beiFehler: zeigeFehler });
+}
+
+async function pruefeTestantwort(event) {
+  event.preventDefault();
+  const frage = laufenderTest.fragen[laufenderTest.nr];
+  testTeile.pruefen.disabled = true;
+  testTeile.antwort.disabled = true;
+  try {
+    const antwort = await fetch(`/api/test/${encodeURIComponent(laufenderTest.testId)}/antwort`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ wortId: frage.wortId, antwort: testTeile.antwort.value }),
+    });
+    const ergebnis = await antwort.json();
+    if (antwort.status === 401) {
+      zeigeAnmeldung();
+      return zeigeFehler("Bitte melde dich (wieder) an.");
+    }
+    if (!antwort.ok) {
+      // 409: schon beantwortet (z. B. doppelt geklickt) → einfach weitermachen
+      zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
+      if (antwort.status === 409) return zeigeWeiter(laufenderTest.nr + 1 === laufenderTest.fragen.length);
+      testTeile.pruefen.disabled = false;
+      testTeile.antwort.disabled = false;
+      return;
+    }
+    zeigeTestrueckmeldung(ergebnis);
+  } catch {
+    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+    testTeile.pruefen.disabled = false;
+    testTeile.antwort.disabled = false;
+  }
+}
+
+function zeigeTestrueckmeldung(ergebnis) {
+  const urteil = URTEILE[ergebnis.ergebnis];
+  laufenderTest.richtig = ergebnis.richtig;
+  if (ergebnis.ergebnis === "fast") laufenderTest.fast++;
+  testTeile.antwort.className = ergebnis.ergebnis;
+  testTeile.rueckmeldung.className = `rueckmeldung ${urteil.klasse}`;
+  testTeile.urteil.textContent = urteil.text;
+  testTeile.hinweis.textContent = ergebnis.hinweis ?? `${ergebnis.spanisch} = ${laufenderTest.fragen[laufenderTest.nr].typ === "erkennen" ? ergebnis.loesung : testTeile.wort.textContent}`;
+  const pfeil = ergebnis.box > ergebnis.alteBox ? "↑" : ergebnis.box < ergebnis.alteBox ? "↓" : "→";
+  testTeile.box.textContent =
+    ergebnis.box === 5 && ergebnis.alteBox < 5 ? "📦 Box 5: gelernt! 🎉" : `📦 Box ${ergebnis.alteBox} ${pfeil} ${ergebnis.box}`;
+  testTeile.balken.style.width = `${(ergebnis.beantwortet / ergebnis.gesamt) * 100}%`;
+  zeigeWeiter(ergebnis.fertig);
+}
+
+function zeigeWeiter(fertig) {
+  testTeile.pruefen.hidden = true;
+  testTeile.rueckmeldung.hidden = false;
+  testTeile.weiter.firstChild.textContent = fertig ? "Zum Ergebnis " : "Weiter ";
+  testTeile.weiter.focus({ preventScroll: true });
+}
+
+function naechsteTestfrage() {
+  laufenderTest.nr++;
+  meldung.textContent = "";
+  meldung.className = "meldung";
+  if (laufenderTest.nr < laufenderTest.fragen.length) return zeigeTestfrage();
+
+  // Ende: „6 von 8 richtig (75 %)“
+  const { richtig, fast, fragen } = laufenderTest;
+  const prozent = Math.round((richtig / fragen.length) * 100);
+  testTeile.frage.hidden = true;
+  testTeile.ende.hidden = false;
+  testTeile.ergebnis.textContent = `${richtig} von ${fragen.length} richtig (${prozent} %)`;
+  testTeile.zusatz.textContent = [
+    fast ? `Dazu ${fast}× fast richtig.` : "",
+    prozent === 100 ? `${zufall(LOB)} Alles gewusst!` : "Falsche Wörter kommen im nächsten Test zuerst dran.",
+  ].filter(Boolean).join(" ");
+  if (prozent === 100) konfetti();
+  testTeile.wiederholen.focus({ preventScroll: true });
+  pruefeAnmeldung(); // Begrüßung aktualisieren
+}
+
+function beendeTest() {
+  laufenderTest = null;
+  testBereich.hidden = true;
+  lernkarten.hidden = false;
+}
+
+testTeile.start.addEventListener("click", () => starteTest(new FormData(formular).get("thema")));
+testTeile.wiederholen.addEventListener("click", () => starteTest(laufenderTest.thema)); // gleiches Thema nochmal
+testTeile.zurueck.addEventListener("click", beendeTest);
+testTeile.formular.addEventListener("submit", pruefeTestantwort);
+testTeile.weiter.addEventListener("click", naechsteTestfrage);
+testTeile.vorlesen.addEventListener("click", sprichTestwort);
 
 // --- Kleine Helfer ---
 // element(tag, text, klasse): baut ein Element, Text IMMER über textContent.

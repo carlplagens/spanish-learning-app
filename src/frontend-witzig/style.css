@@ -763,3 +763,30 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Vokabeltest ---------- */
+.start-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+#test[hidden], #test-frage[hidden], #test-ende[hidden], #test-rueckmeldung[hidden] { display: none; }
+.test-kopf { margin: 0 0 8px; color: var(--leise); }
+.test .balken { margin: 0 auto 22px; max-width: 420px; }
+.test-vorlesen {
+  margin-left: 8px;
+  padding: 2px 10px;
+  font-size: 22px;
+  vertical-align: middle;
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.test-vorlesen:hover { background: var(--knopf-dunkel); }
+.test-vorlesen:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.test-vorlesen.spricht { animation: puls 1s infinite; }
+.test-vorlesen[hidden] { display: none; }
+/* „fast“ = orange, zwischen grün und rot */
+.eingabe input.fast { background: light-dark(#ffe9c7, #4a3000); border-color: #e07b00; }
+.rueckmeldung.mittel { background: light-dark(#fff1dc, #3a2800); }
+.eingabe input:disabled { opacity: 1; color: var(--tinte); }
+.test .ergebnis-titel { margin: 0 0 6px; font-size: clamp(26px, 5vw, 36px); color: var(--akzent); }
+#test-ende .leer-emoji { margin: 0; }
+#test-ende .frage-tipp { margin: 0 0 18px; }

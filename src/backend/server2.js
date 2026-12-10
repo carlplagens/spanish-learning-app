@@ -5,9 +5,11 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { woerter, NIVEAUS, THEMEN } from "./woerter.js";
 import { woerterExtra } from "./woerter-extra.js";
 import { hole, holeOderLegeAn, sichern } from "./speicher.js";
+import { bewerte, aktualisiereBox, waehleTestwoerter, fragetyp, baueFrage, erwarteteAntwort } from "./lernlogik.js";
 
 const app = express();
 const PORT = process.env.PORT ?? 3001; // z. B. PORT=3002 für einen zweiten Testserver
@@ -15,6 +17,8 @@ const PRO_RUNDE = 3; // so viele Karten pro Klick auf „¡Vamos!“
 const COOKIE = "benutzer";
 const COOKIE_OPTIONEN = { httpOnly: true, sameSite: "strict", path: "/" };
 const DREISSIG_TAGE = 30 * 24 * 60 * 60 * 1000;
+const FRAGEN_PRO_TEST = 8;
+const TESTS_MERKEN = 20; // ältere Tests werden gelöscht, damit die Datei nicht endlos wächst
 
 // Mischt eine Liste zufällig (Fisher-Yates), ohne das Original zu verändern
 function mischen(liste) {
@@ -117,21 +121,26 @@ app.post("/api/woerter", angemeldet, async (req, res) => {
   const fehler = pruefeAuswahl(niveau, thema);
   if (fehler) return res.status(400).json({ fehler });
 
-  // Zuerst Wörter, die der Benutzer noch nicht hat; reicht das nicht, bekannte dazu
-  const bekannt = new Map(benutzer.woerter.map((eintrag) => [eintrag.id, eintrag]));
-  const mitId = alleWoerter(niveau, thema).map((wort) => ({ ...wort, id: idAus(`${thema}-${wort.spanisch}`) }));
-  const unbekannt = mischen(mitId.filter((wort) => !bekannt.has(wort.id)));
-  const wiederholen = mischen(mitId.filter((wort) => bekannt.has(wort.id)));
+  // Zuerst Wörter, die der Benutzer noch nicht hat; reicht das nicht, bekannte dazu.
+  // Wiedererkannt wird ein Wort an Thema + Spanisch. Die ID selbst ist zufällig,
+  // sonst stünde die Lösung schon in der ID (z. B. „schule-la-mesa“).
+  const schluessel = (wort) => `${wort.thema}|${wort.spanisch}`;
+  const bekannt = new Map(benutzer.woerter.map((eintrag) => [schluessel(eintrag), eintrag]));
+  const kandidaten = alleWoerter(niveau, thema).map((wort) => ({ ...wort, thema }));
+  const unbekannt = mischen(kandidaten.filter((wort) => !bekannt.has(schluessel(wort))));
+  const wiederholen = mischen(kandidaten.filter((wort) => bekannt.has(schluessel(wort))));
   const auswahl = [...unbekannt, ...wiederholen].slice(0, PRO_RUNDE);
 
   // Beim Benutzer speichern: neue Wörter mit Box 0, Zählern und Zeitpunkt
   const jetzt = new Date().toISOString();
   for (const wort of auswahl) {
-    const eintrag = bekannt.get(wort.id);
+    const eintrag = bekannt.get(schluessel(wort));
     if (eintrag) {
       eintrag.gezeigt++;
       eintrag.zuletzt = jetzt;
+      wort.id = eintrag.id;
     } else {
+      wort.id = randomUUID();
       benutzer.woerter.push({
         id: wort.id,
         spanisch: wort.spanisch,
@@ -149,6 +158,72 @@ app.post("/api/woerter", angemeldet, async (req, res) => {
   }
   await sichern();
   res.json(auswahl);
+});
+
+// --- Vokabeltest mit Leitner-Boxen ---
+// Neuer Test: Wörter auswählen, Test beim Benutzer speichern, Fragen OHNE Lösungen schicken
+app.post("/api/test/start", angemeldet, async (req, res) => {
+  const benutzer = req.benutzer;
+  const { thema } = req.body ?? {};
+  if (!THEMEN.includes(thema)) return res.status(400).json({ fehler: `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}` });
+
+  const auswahl = waehleTestwoerter(benutzer.woerter, thema, FRAGEN_PRO_TEST);
+  if (auswahl.length === 0) {
+    return res.status(400).json({
+      fehler: `Zum Thema „${thema}“ hast du noch keine Wörter gesammelt (oder alle sind schon gelernt). Drück erst ein paarmal auf ¡Vamos!`,
+    });
+  }
+
+  const test = {
+    id: randomUUID(),
+    thema,
+    gestartet: new Date().toISOString(),
+    fragen: auswahl.map((wort) => ({ wortId: wort.id, typ: fragetyp(wort) })), // Typ merken: gilt für den ganzen Test
+    antworten: [],
+  };
+  benutzer.tests = [...(benutzer.tests ?? []), test].slice(-TESTS_MERKEN);
+  await sichern();
+
+  const fragen = test.fragen.map(({ wortId, typ }) => baueFrage(typ, auswahl.find((wort) => wort.id === wortId)));
+  res.status(201).json({ testId: test.id, thema, fragen });
+});
+
+// Antwort auf eine Frage: bewerten, Box anpassen, Ergebnis zurück
+app.post("/api/test/:testId/antwort", angemeldet, async (req, res) => {
+  const benutzer = req.benutzer;
+  const test = (benutzer.tests ?? []).find((eintrag) => eintrag.id === req.params.testId); // nur eigene Tests
+  if (!test) return res.status(404).json({ fehler: "Diesen Test gibt es nicht." });
+
+  const { wortId, antwort } = req.body ?? {};
+  const frage = test.fragen.find((eintrag) => eintrag.wortId === wortId);
+  if (!frage) return res.status(400).json({ fehler: "Diese Frage gehört nicht zu diesem Test." });
+  if (typeof antwort !== "string" || antwort.length > 200) {
+    return res.status(400).json({ fehler: "Bitte eine Antwort mit höchstens 200 Zeichen schicken." });
+  }
+  if (test.antworten.some((eintrag) => eintrag.wortId === wortId)) {
+    return res.status(409).json({ fehler: "Diese Frage hast du schon beantwortet." });
+  }
+  const wort = benutzer.woerter.find((eintrag) => eintrag.id === wortId);
+  if (!wort) return res.status(404).json({ fehler: "Das Wort gibt es nicht mehr." });
+
+  const { ergebnis, hinweis } = bewerte(erwarteteAntwort(frage.typ, wort), antwort);
+  const alteBox = wort.box;
+  aktualisiereBox(wort, ergebnis);
+  test.antworten.push({ wortId, antwort, ergebnis, zeit: wort.geuebt });
+  await sichern();
+
+  res.json({
+    ergebnis,
+    hinweis,
+    loesung: frage.typ === "erkennen" ? wort.deutsch : wort.spanisch,
+    spanisch: wort.spanisch,
+    alteBox,
+    box: wort.box,
+    beantwortet: test.antworten.length,
+    richtig: test.antworten.filter((eintrag) => eintrag.ergebnis === "richtig").length,
+    gesamt: test.fragen.length,
+    fertig: test.antworten.length === test.fragen.length,
+  });
 });
 
 // Für die Seite „Übungen“: ALLE Wörter zu Thema+Niveau, z. B. /api/uebung?niveau=A1&thema=Schule

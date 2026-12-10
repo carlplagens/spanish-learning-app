@@ -59,7 +59,10 @@
           <div id="themen" class="chips"></div>
         </fieldset>
 
-        <button type="submit" id="knopf" class="los">¡Vamos! <span aria-hidden="true">→</span></button>
+        <div class="start-knoepfe">
+          <button type="submit" id="knopf" class="los">¡Vamos! <span aria-hidden="true">→</span></button>
+          <button type="button" id="test-start" class="los zweit">📝 Test starten</button>
+        </div>
       </form>
 
       <!-- Bonus: Sprechtempo für den 🔊-Knopf -->
@@ -73,6 +76,39 @@
 
     <!-- Lade- und Fehlermeldungen -->
     <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
+
+    <!-- Vokabeltest (Leitner-Boxen): eine Frage nach der anderen -->
+    <section id="test" class="aufgabe test" hidden aria-labelledby="test-stand">
+      <div id="test-frage">
+        <p class="test-kopf"><strong id="test-stand">Frage 1 von 8</strong> · <span id="test-thema"></span></p>
+        <div class="balken"><div id="test-balken" class="fuellung"></div></div>
+        <p id="test-aufgabe" class="frage-hinweis"></p>
+        <p class="frage-wort">
+          <span id="test-wort"></span>
+          <button type="button" id="test-vorlesen" class="test-vorlesen" aria-label="Wort vorlesen" title="Vorlesen">🔊</button>
+        </p>
+        <form id="test-formular" class="eingabe">
+          <input id="test-antwort" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" aria-label="Deine Antwort" required>
+          <button type="submit" id="test-pruefen" class="los klein">Prüfen</button>
+        </form>
+        <div id="test-rueckmeldung" class="rueckmeldung" role="status" hidden>
+          <strong id="test-urteil"></strong>
+          <p id="test-hinweis"></p>
+          <p id="test-box" class="rueck-beispiel"></p>
+          <button type="button" id="test-weiter" class="los klein">Weiter <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+
+      <div id="test-ende" hidden>
+        <p class="leer-emoji" aria-hidden="true">🏁</p>
+        <h2 id="test-ergebnis" class="ergebnis-titel"></h2>
+        <p id="test-zusatz" class="frage-tipp"></p>
+        <div class="ergebnis-knoepfe">
+          <button type="button" id="test-wiederholen" class="los">Test wiederholen</button>
+          <button type="button" id="test-zurueck" class="los zweit">Zurück zu den Karten</button>
+        </div>
+      </div>
+    </section>
 
     <div id="lernkarten" hidden>
       <!-- Fortschritt: wie viele Karten gewusst? -->

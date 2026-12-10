@@ -7,7 +7,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const ORDNER = path.join(import.meta.dirname, "..", "..", "daten");
+// DATEN_ORDNER=/irgendwo für Testserver, damit sie nicht in die echten Daten schreiben
+const ORDNER = process.env.DATEN_ORDNER ?? path.join(import.meta.dirname, "..", "..", "daten");
 const DATEI = path.join(ORDNER, "fortschritt.json");
 const ZWISCHENDATEI = `${DATEI}.tmp`;
 
