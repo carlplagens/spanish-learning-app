@@ -30,7 +30,8 @@ COPY src/frontend-witzig ./src/frontend-witzig
 RUN mkdir -p /data && chown node:node /data
 VOLUME ["/data"]
 
-USER node
+# Als Zahl statt „node“: Kubernetes kann so mit runAsNonRoot prüfen, dass es nicht root ist
+USER 1000
 EXPOSE 3001
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

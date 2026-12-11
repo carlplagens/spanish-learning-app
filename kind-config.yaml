@@ -1,0 +1,11 @@
+# kind-Cluster für die Vokabel-App: 1 Control Plane + 2 Worker
+#   kind create cluster --name vokabeln --config kind-config.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080 # NodePort im Cluster
+        hostPort: 8080       # http://localhost:8080 auf dem Notebook
+  - role: worker
+  - role: worker

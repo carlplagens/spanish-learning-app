@@ -1,0 +1,87 @@
+# server2 (witzige Oberfläche) mit 3 Pods im kind-Cluster
+#   kind load docker-image spanish-learning-app:server2 --name vokabeln
+#   kubectl apply -f k8s/app.yaml
+#
+# ACHTUNG Gedächtnis-Falle: Jeder Pod hat seine eigene fortschritt.json (emptyDir).
+# Benutzer und Fortschritt gibt es also nur in dem Pod, der die Anmeldung bekommen hat,
+# und sie sind weg, sobald der Pod gelöscht wird.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vokabel-app
+  labels:
+    app: vokabel-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: vokabel-app
+  template:
+    metadata:
+      labels:
+        app: vokabel-app
+    spec:
+      # Pods möglichst auf verschiedene Worker verteilen
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: vokabel-app
+      containers:
+        - name: app
+          image: spanish-learning-app:server2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3001
+          env:
+            - name: PORT
+              value: "3001"
+            - name: DATEN_ORDNER
+              value: /data
+          volumeMounts:
+            - name: daten
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /api/gesundheit
+              port: 3001
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/gesundheit
+              port: 3001
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true # nur /data ist beschreibbar
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: daten
+          emptyDir: {} # lebt nur so lange wie der Pod
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vokabel-app
+spec:
+  type: NodePort
+  # Notlösung für die Gedächtnis-Falle: Jeder Client (IP) landet immer beim selben Pod.
+  # Fällt der Pod weg, landet man bei einem anderen und ist dort unbekannt.
+  # Richtige Lösung: Daten in einen gemeinsamen Speicher (z. B. Redis/PostgreSQL) legen.
+  sessionAffinity: ClientIP
+  selector:
+    app: vokabel-app
+  ports:
+    - port: 80
+      targetPort: 3001
+      nodePort: 30080

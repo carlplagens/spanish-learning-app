@@ -29,6 +29,10 @@ ich habe die ginjale liste hinzugefügtt
 
 ## 7.Tag
 
+Habe liste verbessert und laud sprecher bmacht
+
+## 8.Targ
+
 
 ### Was war diese Woche am interessantesten?
 
