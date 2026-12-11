@@ -6,8 +6,11 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { woerter, NIVEAUS, THEMEN } from "./woerter.js";
+import { woerter, NIVEAUS, THEMEN as GRUNDTHEMEN } from "./woerter.js";
 import { woerterExtra } from "./woerter-extra.js";
+
+// Themen aus woerter.js plus die nur für server2 (z. B. Begrüßungen, Verabschiedungen)
+const THEMEN = [...new Set([...GRUNDTHEMEN, ...Object.keys(woerterExtra)])];
 import { hole, holeOderLegeAn, sichern } from "./speicher.js";
 import { bewerte, aktualisiereBox, waehleTestwoerter, fragetyp, baueFrage, erwarteteAntwort } from "./lernlogik.js";
 
@@ -110,7 +113,7 @@ function pruefeAuswahl(niveau, thema) {
 
 // Alle Wörter für Thema+Niveau: feste aus woerter.js + zusätzliche
 function alleWoerter(niveau, thema) {
-  return [...woerter[thema][niveau], ...(woerterExtra[thema]?.[niveau] ?? [])];
+  return [...(woerter[thema]?.[niveau] ?? []), ...(woerterExtra[thema]?.[niveau] ?? [])];
 }
 
 // --- Neue Wörter: nur angemeldet, Niveau kommt aus dem Profil ---
@@ -257,6 +260,23 @@ app.use((err, req, res, next) => {
   res.status(500).json({ fehler: "Interner Serverfehler" });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`¡Olé! Witziger Server läuft auf http://localhost:${PORT}`);
 });
+
+// Sauber beenden (z. B. bei „docker stop“ oder im Kubernetes-Pod): keine neuen
+// Anfragen mehr annehmen, laufende Speichervorgänge abwarten, dann aussteigen.
+// Ohne diesen Handler ignoriert Node als PID 1 im Container das SIGTERM.
+function beenden(signal) {
+  console.log(`${signal} empfangen – Server fährt herunter …`);
+  server.close();
+  server.closeIdleConnections();
+  sichern()
+    .then(() => process.exit(0))
+    .catch((fehler) => {
+      console.error("Speichern beim Beenden fehlgeschlagen:", fehler);
+      process.exit(1);
+    });
+}
+process.on("SIGTERM", beenden);
+process.on("SIGINT", beenden);

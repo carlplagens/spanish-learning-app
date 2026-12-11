@@ -152,5 +152,7 @@ describe("Fragetypen", () => {
     assert.deepEqual(erwarteteAntwort("erkennen", { deutsch: "die Größe (Kleidung)" }), ["die Größe"]);
     assert.deepEqual(erwarteteAntwort("erkennen", { deutsch: "voll / satt" }), ["voll / satt", "voll", "satt"]);
     assert.deepEqual(erwarteteAntwort("schreiben", wort), ["la mesa"]);
+    // Spanisch mit Komma bleibt ein Ausdruck: „¿qué pasa“ allein reicht nicht
+    assert.deepEqual(erwarteteAntwort("schreiben", { spanisch: "¿qué pasa, tío?" }), ["¿qué pasa, tío?"]);
   });
 });

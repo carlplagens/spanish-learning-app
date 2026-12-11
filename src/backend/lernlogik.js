@@ -131,6 +131,8 @@ export function erwarteteAntwort(typ, wort) {
   const text = typ === "erkennen" ? wort.deutsch : typ === "schreiben" ? wort.spanisch : null;
   if (text === null) throw new Error(`erwarteteAntwort: unbekannter Fragetyp „${typ}“`);
   const ohneKlammern = text.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
-  const teile = ohneKlammern.split(/\s*[/,]\s*/).filter(Boolean);
+  // Deutsch: „/“ und „,“ trennen Bedeutungen. Spanisch: nur „/“, denn „¿qué pasa, tío?“ ist EIN Ausdruck.
+  const trenner = typ === "erkennen" ? /\s*[/,]\s*/ : /\s*\/\s*/;
+  const teile = ohneKlammern.split(trenner).filter(Boolean);
   return [...new Set([ohneKlammern, ...teile])];
 }

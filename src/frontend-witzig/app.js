@@ -16,6 +16,8 @@ const THEMEN_EMOJIS = {
   Freizeit: "🏖️",
   "Auf dem Klo": "🧻",
   Einkaufen: "🛍️",
+  Begrüßungen: "👋",
+  Verabschiedungen: "🚪",
 };
 
 const LADE_SPRUECHE = [
