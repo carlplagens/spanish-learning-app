@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Wie läuft die App in Kubernetes?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kurs.css">
+<style>
+.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.steps3 .panel b{display:block;font-size:18px}
+.big{font-size:38px;line-height:1}
+/* Cluster-Bild */
+.cluster{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,2.4fr);gap:10px;align-items:stretch}
+.box{font:inherit;color:var(--ink);text-align:left;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;justify-content:center;position:relative}
+.box b{font-size:16px;line-height:1.2}.box small{font-size:13px;color:var(--soft);line-height:1.3}
+.box.sel{box-shadow:4px 4px 0 var(--red);border-color:var(--red)}
+.box.flash{animation:flash .45s ease-out}
+@keyframes flash{0%{background:var(--yel)}100%{background:var(--card)}}
+.box .ico{font-size:24px}
+.arrow{display:none}
+.nodes{display:grid;gap:10px}
+.node{border:2px dashed var(--line);border-radius:14px;padding:8px 10px;background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.node.off{opacity:.45;background:repeating-linear-gradient(135deg,transparent 0 8px,color-mix(in srgb,var(--line) 10%,transparent) 8px 16px)}
+.nodehead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.nodehead button.box{padding:4px 10px;border-width:2px;flex-direction:row;align-items:center;gap:8px}
+.pods{display:flex;flex-wrap:wrap;gap:8px;min-height:62px}
+.pod{font:inherit;color:var(--ink);cursor:pointer;width:108px;border-radius:12px;border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card));padding:6px 8px;display:flex;flex-direction:column;gap:1px;text-align:left;animation:pop .35s ease-out}
+.pod .pn{font:700 11px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.pod .ps{font-size:12px;color:var(--soft)}
+.pod.starting{border-style:dashed;border-color:var(--soft);background:var(--card)}
+.pod.dead{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card));animation:shake .3s}
+.pod.flash{box-shadow:0 0 0 4px var(--yel)}
+@keyframes pop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.cp-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:10px}
+.state{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;margin:10px 0 0}
+.state span{padding:4px 10px;border-radius:8px;background:var(--card);border:2px solid var(--line)}
+.state .diff{border-color:var(--red);color:var(--red)}
+@media(max-width:860px){.cluster{grid-template-columns:minmax(0,1fr)}.arrow{display:block;text-align:center;font-weight:800;margin:-4px 0}}
+#detail h3{margin-top:0}
+.therm{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.therm .t{font:800 34px Archivo,sans-serif}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Kapitel">
+      <a href="index.html">Start</a><span aria-current="page">1 Kubernetes</span><a href="2-ci-cd.html">2 CI/CD</a><a href="3-betrieb.html">3 Betrieb</a><a href="4-sicherheit.html">4 Sicherheit</a><a href="5-kind-auf-ubuntu.html">5 kind</a>
+    </nav>
+    <h1>Wie läuft deine App in Kubernetes?</h1>
+    <p class="lead">Auf deinem Rechner startest du die App mit <code style="background:#ffffff26">npm start</code>. In der Cloud macht das Kubernetes für dich: Es startet die App mehrfach, verteilt die Anfragen und startet sie neu, wenn sie abstürzt. Hier lernst du die wichtigsten Bausteine kennen.</p>
+  </div>
+</header>
+
+<!-- Container -->
+<section class="band">
+  <div class="wrap">
+    <h2>Schritt 1: Die App wird in einen Container gepackt</h2>
+    <p>Kennst du den Satz „Bei mir läuft’s aber!“? Deine App braucht Node.js in der richtigen Version, Express aus <code>node_modules</code> und die Dateien aus <code>src/</code>. Fehlt auf einem anderen Rechner etwas davon, startet sie nicht.</p>
+    <p>Ein <b>Container</b> löst das: Man packt die App mit allem, was sie braucht, in ein Paket. Das Paket heißt <b>Image</b>. Es läuft auf jedem Rechner gleich, egal ob auf deinem Notebook oder im Rechenzentrum. Wie ein Schiffscontainer: Dem Kran ist egal, ob Bananen oder Fahrräder drin sind.</p>
+    <div class="steps3">
+      <div class="panel"><span class="big">📄</span><b>Dockerfile</b>Das Rezept: „Nimm Node 22, kopiere den Code rein, starte <code>server.js</code>.“</div>
+      <div class="panel"><span class="big">📦</span><b>Image</b>Das fertig gepackte Paket, zum Beispiel <code>vokabel-app:v1</code>. Es verändert sich nie mehr.</div>
+      <div class="panel"><span class="big">▶️</span><b>Container</b>Ein laufendes Image. Aus einem Image kann man beliebig viele Container starten.</div>
+    </div>
+    <details>
+      <summary>So sieht das Dockerfile für deine App aus</summary>
+<pre><span class="c"># Startpunkt: ein kleines Linux mit Node.js 22</span>
+<span class="k">FROM</span> node:22-alpine
+<span class="k">WORKDIR</span> /app
+<span class="c"># Erst nur die Paketlisten kopieren und Express installieren</span>
+<span class="k">COPY</span> package*.json ./
+<span class="k">RUN</span> npm ci --omit=dev
+<span class="c"># Dann deinen Code</span>
+<span class="k">COPY</span> src ./src
+<span class="c"># Nicht als Administrator (root) laufen, sondern als normaler Nutzer</span>
+<span class="k">USER</span> 1000
+<span class="k">EXPOSE</span> 3000
+<span class="k">CMD</span> ["node", "src/backend/server.js"]</pre>
+      <p>Das Dockerfile gibt es in deinem Projekt noch nicht. Du legst es in Kapitel 5 selbst an.</p>
+    </details>
+  </div>
+</section>
+
+<!-- Wunschzustand -->
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Schritt 2: Der wichtigste Trick von Kubernetes</h2>
+      <p>Du sagst Kubernetes nicht „Starte jetzt die App“. Du schreibst auf, <b>was du haben willst</b>: „Ich will immer 3 laufende Kopien meiner Vokabel-App.“ Das nennt man den <b>Wunschzustand</b>.</p>
+      <p>Kubernetes vergleicht dann ständig: Was soll sein? Was ist gerade? Gibt es einen Unterschied, handelt es. Stürzt eine Kopie ab, sind es nur noch 2, also startet Kubernetes eine neue. Das passiert Tag und Nacht, ohne dass ein Mensch aufwachen muss.</p>
+      <div class="why"><b>Wie ein Thermostat</b>Du stellst 21 °C ein. Wie geheizt wird, ist dir egal. Ist es zu kalt, heizt die Heizung. Ist es warm genug, hört sie auf.</div>
+    </div>
+    <div class="panel">
+      <h3>Probier das Thermostat</h3>
+      <div class="therm">
+        <div>Wunsch<br><span class="t" id="tw">21 °C</span></div>
+        <div>Ist<br><span class="t" id="ti">17 °C</span></div>
+        <div id="th" style="font-size:34px" aria-hidden="true">🔥</div>
+      </div>
+      <p id="tt" aria-live="polite" style="margin:8px 0">Zu kalt → Heizung an.</p>
+      <div class="bar">
+        <button class="btn" id="tdown" type="button">Wunsch −</button>
+        <button class="btn" id="tup" type="button">Wunsch +</button>
+        <button class="btn" id="topen" type="button">Fenster auf 🪟</button>
+      </div>
+      <p class="note" style="margin:0">Genauso arbeitet Kubernetes mit Pods statt Grad.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Cluster -->
+<section class="band">
+  <div class="wrap">
+    <h2>Schritt 3: Dein Cluster zum Anklicken</h2>
+    <p>Ein <b>Cluster</b> ist eine Gruppe von Computern, die zusammen wie ein großer Computer arbeiten. Klick auf einen Baustein, um zu sehen, was er macht. Mit den Knöpfen darunter schickst du Anfragen hinein oder machst Dinge kaputt.</p>
+
+    <div class="cluster" id="cluster">
+      <button class="box" data-k="internet" type="button"><span class="ico">🌍</span><b>Browser</b><small>Jemand lernt Vokabeln</small></button>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <button class="box" data-k="eingang" type="button"><span class="ico">🚪</span><b>Eingang</b><small>Ingress / Gateway<br>vokabeln.example</small></button>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <button class="box" data-k="service" type="button"><span class="ico">☎️</span><b>Service</b><small>vokabel-app<br>verteilt Anfragen</small></button>
+      <div class="arrow" aria-hidden="true">↓</div>
+      <div class="nodes" id="nodes"></div>
+    </div>
+    <div class="cp-row">
+      <button class="box" data-k="controlplane" type="button"><span class="ico">🧠</span><b>Control Plane</b><small>Das Gehirn: API-Server, Scheduler, Aufpasser</small></button>
+      <button class="box" data-k="deployment" type="button"><span class="ico">📋</span><b>Deployment</b><small id="depsmall">Wunsch: 3 Pods von vokabel-app:v1</small></button>
+      <button class="box" data-k="secret" type="button"><span class="ico">🔐</span><b>Secret</b><small>KI_API_KEY (statt .env-Datei)</small></button>
+    </div>
+
+    <div class="state" aria-live="polite">
+      <span id="swish">Wunsch: 3 Pods</span><span id="sist">Ist: 3 bereit</span>
+    </div>
+
+    <div class="bar" role="group" aria-label="Aktionen im Cluster">
+      <button class="btn go" id="req" type="button">📨 Anfrage schicken</button>
+      <button class="btn go" id="req10" type="button">📨×10</button>
+      <button class="btn danger" id="kill" type="button">💥 Zufälligen Pod abstürzen lassen</button>
+      <button class="btn" id="less" type="button">Pods −1</button>
+      <button class="btn" id="more" type="button">Pods +1</button>
+      <label class="chk"><input type="checkbox" id="mem"> server2-Gedächtnis beobachten</label>
+    </div>
+
+    <div class="two">
+      <div class="panel" id="detail" aria-live="polite"></div>
+      <div>
+        <h3>Was gerade passiert</h3>
+        <div class="log" id="log" role="log"></div>
+        <p class="note" style="margin-top:8px">Tipp: Klick auf einen Pod, um nur diesen abstürzen zu lassen. Mit dem Schalter am Node fällt ein ganzer Computer aus.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- server2 -->
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Eine Falle in server2</h2>
+      <p>In <code>server2.js</code> merkt sich der Server in einer <code>Map</code>, welche Wörter zuletzt dran waren:</p>
+<pre><span class="k">const</span> letzteRunde = <span class="k">new</span> Map();</pre>
+      <p>Diese Map liegt im Arbeitsspeicher <b>eines</b> Pods. Laufen drei Pods, hat jeder seine eigene Map, und die wissen nichts voneinander. Landet deine nächste Anfrage bei einem anderen Pod, kennt der deine letzte Runde nicht. Dann können sich Wörter wiederholen.</p>
+      <p>Schalte oben „server2-Gedächtnis beobachten“ ein und schick ein paar Anfragen.</p>
+    </div>
+    <div class="panel">
+      <h3>Wie Profis das lösen</h3>
+      <p>Pods sollen <b>zustandslos</b> sein: Sie merken sich nichts, was wichtig ist. Das Gedächtnis kommt an einen gemeinsamen Ort:</p>
+      <ul style="margin:0;padding-left:20px">
+        <li>in den Browser (zum Beispiel <code>localStorage</code>), der bei der Anfrage mitschickt, was er schon kennt,</li>
+        <li>oder in einen gemeinsamen Speicher wie eine Datenbank oder Redis.</li>
+      </ul>
+      <p style="margin:10px 0 0">Dann ist egal, welcher Pod antwortet, und Kubernetes darf Pods jederzeit wegwerfen und neu starten.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Glossar -->
+<section class="band">
+  <div class="wrap">
+    <h2>Die Bausteine auf einen Blick</h2>
+    <table>
+      <thead><tr><th>Begriff</th><th>Was ist das?</th><th>Vergleich</th></tr></thead>
+      <tbody>
+        <tr><td><b>Image</b></td><td>Fertig gepackte App, z. B. <code>vokabel-app:v1</code></td><td>Tiefkühlpizza in der Packung</td></tr>
+        <tr><td><b>Container</b></td><td>Ein laufendes Image</td><td>Die Pizza im Ofen</td></tr>
+        <tr><td><b>Pod</b></td><td>Kleinste Einheit in Kubernetes: ein oder mehrere Container mit eigener IP-Adresse</td><td>Ein Ofen mit einer Pizza</td></tr>
+        <tr><td><b>Node</b></td><td>Ein Computer (meist virtuell) im Cluster, auf dem Pods laufen</td><td>Die Küche mit mehreren Öfen</td></tr>
+        <tr><td><b>Cluster</b></td><td>Alle Nodes plus Control Plane</td><td>Die ganze Pizzeria</td></tr>
+        <tr><td><b>Control Plane</b></td><td>Das Gehirn: nimmt Befehle an, entscheidet, wo Pods laufen</td><td>Die Chefin</td></tr>
+        <tr><td><b>Deployment</b></td><td>Wunschzustand: welches Image, wie viele Kopien</td><td>Die Bestellung: „immer 3 Pizzen fertig“</td></tr>
+        <tr><td><b>Service</b></td><td>Feste Adresse, die an alle passenden Pods weiterleitet</td><td>Die Durchreiche zum Gastraum</td></tr>
+        <tr><td><b>Ingress / Gateway</b></td><td>Eingang aus dem Internet, leitet nach Domain und Pfad weiter</td><td>Die Eingangstür mit Kellner</td></tr>
+        <tr><td><b>Secret</b> / <b>ConfigMap</b></td><td>Geheimnisse (API-Schlüssel) und Einstellungen, getrennt vom Image</td><td>Der Tresor / der Zettel am Kühlschrank</td></tr>
+        <tr><td><b>Namespace</b></td><td>Eigener Bereich im Cluster, z. B. <code>test</code> und <code>produktion</code></td><td>Getrennte Küchen</td></tr>
+        <tr><td><b>kubectl</b></td><td>Das Kommandozeilen-Programm, mit dem du Kubernetes Befehle gibst</td><td>Das Bestelltelefon</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Quiz -->
+<section class="band alt">
+  <div class="wrap">
+    <h2>Teste dich</h2>
+    <div class="quiz" data-right="1">
+      <div class="q">1. Ein Pod deiner App stürzt nachts um 3 Uhr ab. Was passiert?</div>
+      <div class="opts">
+        <button data-tipp="Niemand muss aufstehen. Das ist ja gerade der Sinn.">Jemand bekommt eine SMS und startet ihn neu.</button>
+        <button data-tipp="Das Deployment will 3 Pods, es sind nur noch 2. Also startet Kubernetes einen neuen.">Kubernetes merkt den Unterschied zum Wunschzustand und startet einen neuen Pod.</button>
+        <button data-tipp="Die anderen Pods laufen ja weiter, und der Service schickt Anfragen nur an sie.">Die App ist bis morgen früh offline.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <div class="quiz" data-right="2">
+      <div class="q">2. Woher weiß der Browser, welcher der drei Pods antworten soll?</div>
+      <div class="opts">
+        <button data-tipp="Der Browser kennt die Pods gar nicht. Er kennt nur die Adresse vokabeln.example.">Er sucht sich zufällig einen Pod aus.</button>
+        <button data-tipp="Pods kommen und gehen, ihre IP-Adressen ändern sich dauernd.">Jeder Pod hat eine eigene Internetadresse, die im Browser steht.</button>
+        <button data-tipp="Der Eingang leitet an den Service, und der Service verteilt die Anfragen auf die bereiten Pods.">Gar nicht. Der Service verteilt die Anfragen.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <div class="quiz" data-right="0">
+      <div class="q">3. Wohin gehört der <code>KI_API_KEY</code> in Kubernetes?</div>
+      <div class="opts">
+        <button data-tipp="Das Secret wird dem Pod als Umgebungsvariable gegeben. Im Image steht der Schlüssel nie.">In ein Secret.</button>
+        <button data-tipp="Ein Image kann jeder herunterladen, der Zugriff auf die Registry hat. Ein Schlüssel darin ist verraten.">Ins Dockerfile, damit er im Image steckt.</button>
+        <button data-tipp="Dann steht er in der Git-Geschichte, für immer. Darum ist .env auch in .gitignore.">In eine .env-Datei im Git-Repository.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap pager">
+    <a href="index.html"><small>Zurück</small>Übersicht</a>
+    <a href="2-ci-cd.html"><small>Weiter</small>2 · Inbetriebnahme mit CI/CD →</a>
+  </div>
+</footer>
+
+<script src="kurs.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+
+// ---------- Thermostat ----------
+let wunsch = 21, ist = 17;
+function thermo() {
+  $("tw").textContent = wunsch + " °C";
+  $("ti").textContent = ist + " °C";
+  const kalt = ist < wunsch;
+  $("th").textContent = kalt ? "🔥" : ist > wunsch ? "❄️" : "✅";
+  $("tt").textContent = kalt ? "Zu kalt → Heizung an." : ist > wunsch ? "Zu warm → Heizung aus, es kühlt ab." : "Wunsch erreicht → nichts zu tun.";
+}
+setInterval(() => { if (ist !== wunsch) { ist += ist < wunsch ? 1 : -1; thermo(); } }, 900);
+$("tup").onclick = () => { wunsch = Math.min(26, wunsch + 1); thermo(); };
+$("tdown").onclick = () => { wunsch = Math.max(16, wunsch - 1); thermo(); };
+$("topen").onclick = () => { ist = Math.max(8, ist - 6); thermo(); };
+thermo();
+
+// ---------- Cluster-Simulation ----------
+const TEXT = {
+  internet: ["🌍 Browser", "Das ist jemand, der deine App benutzt, zum Beispiel auf dem Handy. Der Browser kennt nur die Adresse <code>https://vokabeln.example</code>. Von Pods, Nodes und Kubernetes weiß er nichts.", ""],
+  eingang: ["🚪 Eingang (Ingress oder Gateway)", "Die Tür vom Internet in den Cluster. Sie bekommt alle Anfragen für <code>vokabeln.example</code> und gibt sie an den richtigen Service weiter. Hier wird auch HTTPS entschlüsselt (Kapitel 4). Ein Cluster kann viele Apps haben, der Eingang sortiert nach Domain und Pfad.",
+`kind: HTTPRoute          # Gateway API
+spec:
+  hostnames: ["vokabeln.example"]
+  rules:
+    - backendRefs:
+        - name: vokabel-app   # → der Service
+          port: 80`],
+  service: ["☎️ Service", "Pods kommen und gehen, und jeder neue Pod bekommt eine neue IP-Adresse. Der Service ist eine feste Adresse, die bleibt. Er schickt jede Anfrage an einen der <b>bereiten</b> Pods mit dem Etikett <code>app: vokabel-app</code>. Ein Pod, der gerade startet oder abgestürzt ist, bekommt nichts.",
+`kind: Service
+metadata:
+  name: vokabel-app
+spec:
+  selector:
+    app: vokabel-app   # alle Pods mit diesem Etikett
+  ports:
+    - port: 80
+      targetPort: 3000 # da hört Express zu`],
+  node: ["🖥️ Node", "Ein Node ist ein Computer im Cluster. In der Cloud ist das meist eine virtuelle Maschine, also ein Stück von einem großen Server. Auf jedem Node läuft ein Programm namens <b>kubelet</b>. Es startet die Pods, die die Control Plane ihm zuteilt, und meldet, ob sie gesund sind. Fällt ein Node aus, verteilt Kubernetes seine Pods auf die anderen Nodes.", ""],
+  pod: ["🫛 Pod", "Ein Pod ist die kleinste Einheit in Kubernetes. Darin läuft der Container mit deiner App, also <code>node src/backend/server.js</code>. Jeder Pod hat eine eigene IP-Adresse. Pods sind <b>Wegwerfware</b>: Sie werden nicht repariert, sondern ersetzt. Grün = bereit, gestrichelt = startet gerade, rot = abgestürzt.", ""],
+  controlplane: ["🧠 Control Plane", "Das Gehirn des Clusters. Der <b>API-Server</b> nimmt Befehle an, zum Beispiel von <code>kubectl</code>. Der <b>Scheduler</b> entscheidet, auf welchem Node ein neuer Pod läuft: dort, wo am meisten Platz ist. Die <b>Controller</b> sind die Aufpasser, die ständig Wunsch und Ist vergleichen. Alles wird in einer Datenbank namens <b>etcd</b> gespeichert. Bei Cloud-Anbietern kümmert sich der Anbieter um die Control Plane.", ""],
+  deployment: ["📋 Deployment", "Hier steht dein Wunschzustand: welches Image, wie viele Kopien (<code>replicas</code>) und welches Etikett die Pods bekommen. Ändere die Zahl mit „Pods +1 / −1“. Das ist dasselbe wie der Befehl <code>kubectl scale deployment vokabel-app --replicas=4</code>.",
+`kind: Deployment
+metadata:
+  name: vokabel-app
+spec:
+  replicas: 3               # Wunsch: 3 Kopien
+  template:
+    metadata:
+      labels:
+        app: vokabel-app    # Etikett für den Service
+    spec:
+      containers:
+        - name: app
+          image: vokabel-app:v1
+          ports:
+            - containerPort: 3000`],
+  secret: ["🔐 Secret", "Auf deinem Rechner steht der KI-Schlüssel in <code>.env</code>. In Kubernetes gibt es dafür ein <b>Secret</b>. Kubernetes gibt den Wert dem Container als Umgebungsvariable mit. <code>process.env.KI_API_KEY</code> in <code>ki.js</code> funktioniert dann genauso wie vorher. Der Schlüssel steht so weder im Image noch in Git.",
+`kubectl create secret generic ki-zugang \\
+  --from-literal=KI_API_KEY=sk-...
+
+# im Deployment beim Container:
+envFrom:
+  - secretRef:
+      name: ki-zugang`],
+};
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+function zeige(k) {
+  const [t, txt, yaml] = TEXT[k];
+  $("detail").innerHTML = `<h3>${t}</h3><p>${txt}</p>` + (yaml ? `<pre>${esc(yaml)}</pre>` : "");
+  document.querySelectorAll(".box").forEach((b) => b.classList.toggle("sel", b.dataset.k === k));
+}
+
+const chars = "bcdfghjklmnpqrstvwxz2456789";
+const rnd = (n) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+const RS = rnd(5); // wie der ReplicaSet-Teil im echten Pod-Namen
+const st = { wunsch: 3, nodes: [{ name: "node-1", on: true }, { name: "node-2", on: true }], pods: [], rr: 0, letzterPod: null };
+
+function neuerPod(fertig) {
+  const lebend = st.nodes.filter((n) => n.on);
+  if (!lebend.length) return null;
+  // Scheduler: Node mit den wenigsten Pods
+  lebend.sort((a, b) => zahl(a.name) - zahl(b.name));
+  const p = { id: `vokabel-app-${RS}-${rnd(5)}`, node: lebend[0].name, status: fertig ? "ready" : "starting", hits: 0, merkt: false };
+  st.pods.push(p);
+  if (!fertig) setTimeout(() => { if (p.status === "starting") { p.status = "ready"; log(`✓ ${p.id} ist bereit (Health-Check /api/gesundheit antwortet)`, "ok"); male(); } }, 2200);
+  return p;
+}
+const zahl = (node) => st.pods.filter((p) => p.node === node && p.status !== "dead").length;
+const lebende = () => st.pods.filter((p) => p.status !== "dead");
+const bereite = () => st.pods.filter((p) => p.status === "ready");
+
+function log(txt, cls = "") {
+  const d = document.createElement("div");
+  d.textContent = txt;
+  if (cls) d.className = cls;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+function male() {
+  $("nodes").innerHTML = "";
+  for (const n of st.nodes) {
+    const div = document.createElement("div");
+    div.className = "node" + (n.on ? "" : " off");
+    div.innerHTML = `<div class="nodehead"><button class="box" type="button" data-k="node"><span>🖥️</span><b>${n.name}</b></button>
+      <label class="chk" style="min-height:32px;font-size:15px"><input type="checkbox" ${n.on ? "checked" : ""}> läuft</label></div><div class="pods"></div>`;
+    div.querySelector("button").onclick = () => zeige("node");
+    div.querySelector("input").onchange = (e) => schalteNode(n, e.target.checked);
+    const pods = div.querySelector(".pods");
+    for (const p of st.pods.filter((p) => p.node === n.name)) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pod " + (p.status === "ready" ? "" : p.status);
+      b.dataset.id = p.id;
+      const s = p.status === "ready" ? `bereit · ${p.hits} Anfr.` : p.status === "starting" ? "startet …" : "abgestürzt";
+      b.innerHTML = `<span class="pn">${p.id.slice(-11)}</span><span class="ps">${s}</span>`;
+      b.title = p.id;
+      b.setAttribute("aria-label", `Pod ${p.id}, ${s}. Klicken lässt ihn abstürzen.`);
+      b.onclick = () => { zeige("pod"); if (p.status !== "dead") absturz(p); };
+      pods.appendChild(b);
+    }
+    if (!n.on) pods.insertAdjacentHTML("beforeend", '<span class="note">Node ist aus</span>');
+    $("nodes").appendChild(div);
+  }
+  $("swish").textContent = `Wunsch: ${st.wunsch} Pods`;
+  const b = bereite().length, l = lebende().length;
+  $("sist").textContent = `Ist: ${b} bereit` + (l > b ? `, ${l - b} startet` : "");
+  $("sist").classList.toggle("diff", l !== st.wunsch);
+  $("depsmall").textContent = `Wunsch: ${st.wunsch} Pods von vokabel-app:v1`;
+}
+
+function absturz(p) {
+  p.status = "dead";
+  log(`💥 ${p.id} ist abgestürzt`, "bad");
+  male();
+  setTimeout(() => { st.pods = st.pods.filter((x) => x !== p); male(); }, 1200);
+}
+
+function schalteNode(n, an) {
+  n.on = an;
+  if (!an) {
+    log(`🔌 ${n.name} ist ausgefallen. Alle Pods darauf sind weg.`, "bad");
+    st.pods.filter((p) => p.node === n.name && p.status !== "dead").forEach((p) => (p.status = "dead"));
+    setTimeout(() => { st.pods = st.pods.filter((p) => p.status !== "dead"); male(); }, 1200);
+  } else log(`🔌 ${n.name} ist wieder da. Neue Pods können dort laufen.`, "ok");
+  male();
+}
+
+// Der Aufpasser (Controller): vergleicht Wunsch und Ist, jede Sekunde
+setInterval(() => {
+  const l = lebende();
+  if (l.length < st.wunsch) {
+    const p = neuerPod(false);
+    if (p) log(`📋 Wunsch ${st.wunsch}, Ist ${l.length} → starte ${p.id} auf ${p.node}`, "hi");
+    else log("📋 Kein Node läuft. Ich kann keinen Pod starten!", "bad");
+    male();
+  } else if (l.length > st.wunsch) {
+    const p = l[l.length - 1];
+    st.pods = st.pods.filter((x) => x !== p);
+    log(`📋 Wunsch ${st.wunsch}, Ist ${l.length} → beende ${p.id}`, "hi");
+    male();
+  }
+}, 1000);
+
+function blink(el) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+
+function anfrage() {
+  const cl = $("cluster");
+  blink(cl.querySelector('[data-k="internet"]'));
+  setTimeout(() => blink(cl.querySelector('[data-k="eingang"]')), 120);
+  setTimeout(() => blink(cl.querySelector('[data-k="service"]')), 240);
+  const r = bereite();
+  if (!r.length) { log("POST /api/woerter → 503 Service Unavailable: kein Pod bereit!", "bad"); return; }
+  const p = r[st.rr++ % r.length];
+  p.hits++;
+  let zusatz = "";
+  if ($("mem").checked) {
+    if (st.letzterPod && st.letzterPod !== p.id && !p.merkt) zusatz = " · ⚠️ dieser Pod kennt deine letzte Runde nicht";
+    else if (p.merkt) zusatz = " · 🧠 kennt deine letzte Runde";
+    st.pods.forEach((x) => (x.merkt = false));
+    p.merkt = true;
+    st.letzterPod = p.id;
+  }
+  log(`POST /api/woerter → ${p.id.slice(-11)} auf ${p.node} → 200 OK${zusatz}`, zusatz.includes("⚠️") ? "bad" : "");
+  setTimeout(() => { male(); const el = document.querySelector(`.pod[data-id="${p.id}"]`); if (el) blink(el); }, 300);
+}
+
+document.querySelectorAll("#cluster > .box, .cp-row .box").forEach((b) => (b.onclick = () => zeige(b.dataset.k)));
+$("req").onclick = anfrage;
+$("req10").onclick = () => { for (let i = 0; i < 10; i++) setTimeout(anfrage, i * 180); };
+$("kill").onclick = () => { const r = lebende(); if (r.length) absturz(r[Math.floor(Math.random() * r.length)]); };
+$("more").onclick = () => { st.wunsch = Math.min(8, st.wunsch + 1); log(`$ kubectl scale deployment vokabel-app --replicas=${st.wunsch}`, "hi"); male(); };
+$("less").onclick = () => { st.wunsch = Math.max(0, st.wunsch - 1); log(`$ kubectl scale deployment vokabel-app --replicas=${st.wunsch}`, "hi"); male(); };
+$("mem").onchange = () => { st.letzterPod = null; st.pods.forEach((x) => (x.merkt = false)); };
+
+for (let i = 0; i < 3; i++) neuerPod(true);
+male();
+zeige("deployment");
+log("Cluster läuft. 3 Pods sind bereit.", "ok");
+}
+</script>
+</body>
+</html>

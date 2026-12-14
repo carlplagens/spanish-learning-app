@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Schutz vor Missbrauch und Angriffen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kurs.css">
+<style>
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.def{border:2px solid color-mix(in srgb,var(--line) 30%,transparent);border-radius:12px;background:var(--card);margin:0 0 8px;padding:4px 12px}
+.def.on{border-color:var(--ok)}
+.def label.chk{font-weight:700}
+.def .have{font:700 12px Archivo,sans-serif;background:var(--ok);color:#fff;border-radius:999px;padding:1px 8px;margin-left:4px}
+.def details{border:none;padding:0;margin:0 0 6px;background:none}
+.def summary{min-height:30px;font-weight:500;font-size:14px;color:var(--soft)}
+.def p{font-size:15px}
+.atk{display:grid;gap:8px}
+.a{font:inherit;color:var(--ink);text-align:left;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;cursor:pointer;min-height:52px}
+.a .i{font-size:24px}
+.a .r{font:700 13px Archivo,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.a.hit .r{background:var(--bad);color:#fff}
+.a.partial .r{background:var(--yel);color:#2a0f0c}
+.a.blocked .r{background:var(--ok);color:#fff}
+.a.sel{box-shadow:4px 4px 0 var(--red)}
+.score{font:800 22px Archivo,sans-serif;margin:0 0 10px}
+.meter{height:14px;border-radius:7px;background:color-mix(in srgb,var(--line) 12%,transparent);overflow:hidden;margin-bottom:12px}
+.meter div{height:100%;background:var(--ok);transition:width .4s}
+.onion{display:grid;gap:0}
+.layer{border:2px solid var(--line);border-radius:16px;padding:10px 14px 14px;background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.layer>b{display:block;margin-bottom:2px}
+.layer>small{display:block;color:var(--soft);font-size:14px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Kapitel">
+      <a href="index.html">Start</a><a href="1-app-in-kubernetes.html">1 Kubernetes</a><a href="2-ci-cd.html">2 CI/CD</a><a href="3-betrieb.html">3 Betrieb</a><span aria-current="page">4 Sicherheit</span><a href="5-kind-auf-ubuntu.html">5 kind</a>
+    </nav>
+    <h1>Schutz vor Missbrauch und Angriffen</h1>
+    <p class="lead">Sobald deine App im Internet steht, klopfen Bots an. Nicht weil jemand dich persönlich meint, sondern weil Programme rund um die Uhr das ganze Internet nach Schwachstellen absuchen. Die gute Nachricht: Mit ein paar Schutzschichten bist du für die meisten Angriffe kein lohnendes Ziel.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Das Spiel: Angreifer gegen Verteidiger</h2>
+    <p>Links schaltest du Schutzmaßnahmen ein. Rechts siehst du sofort, welche Angriffe sie aufhalten. Drei Dinge hast du in deinem Code schon richtig gemacht: Sie sind mit „hast du schon“ markiert. Klick auf einen Angriff, um zu sehen, was genau passiert.</p>
+    <div class="game">
+      <div>
+        <h3>🛡️ Deine Schutzmaßnahmen</h3>
+        <div id="defs"></div>
+      </div>
+      <div>
+        <h3>⚔️ Die Angriffe</h3>
+        <p class="score" id="score" aria-live="polite"></p>
+        <div class="meter" aria-hidden="true"><div id="meter"></div></div>
+        <div class="atk" id="atk"></div>
+        <div class="panel" id="adet" aria-live="polite" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Verteidigung in Schichten</h2>
+      <p>Keine einzelne Maßnahme schützt vor allem. Profis bauen deshalb mehrere Schichten wie bei einer Zwiebel. Kommt ein Angreifer durch eine Schicht, hält ihn die nächste auf. Das nennt man <b>Defense in Depth</b>.</p>
+      <p>Und es gibt eine zweite goldene Regel: <b>So wenig Rechte wie möglich.</b> Jeder Teil darf nur genau das, was er für seine Aufgabe braucht. Der Pod braucht keinen Administrator. Die Pipeline braucht keinen Zugriff auf alles.</p>
+    </div>
+    <div class="onion" aria-label="Schutzschichten von außen nach innen">
+      <div class="layer" style="--c:#7a5646"><b>☁️ Cloud-Konto</b><small>Budget-Alarm, Zwei-Faktor-Anmeldung</small>
+        <div class="layer" style="--c:#3b3f9e"><b>🚪 Eingang</b><small>DDoS-Schutz, HTTPS, Rate Limiting</small>
+          <div class="layer" style="--c:#2b7a9b"><b>🕸️ Cluster</b><small>NetworkPolicy, wenig Rechte (RBAC), Secrets</small>
+            <div class="layer" style="--c:#f29e0c"><b>📦 Container</b><small>kein root, nur lesen, kleines Image, geprüfte Bibliotheken</small>
+              <div class="layer" style="--c:#c60b1e"><b>💻 Dein Code</b><small style="margin:0">Eingaben prüfen, textContent, KI-Limit</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Die goldenen Regeln für deine App</h2>
+    <div class="grid">
+      <div class="panel"><h3>1. Vertraue keiner Eingabe</h3><p style="margin:0">Alles, was von außen kommt, kann gefälscht sein, auch wenn deine Oberfläche nur Knöpfe anbietet. Mit <code>curl</code> kann jeder schicken, was er will. Prüfe darum im Server gegen eine Liste erlaubter Werte, so wie du es schon machst.</p></div>
+      <div class="panel"><h3>2. Geheimnisse gehören nie in Git</h3><p style="margin:0">Bots durchsuchen GitHub nach API-Schlüsseln, oft innerhalb von Minuten nach dem Push. Ist ein Schlüssel einmal dort, gilt er als verraten: sofort beim Anbieter sperren und einen neuen erzeugen. Löschen reicht nicht, die Git-Geschichte vergisst nichts.</p></div>
+      <div class="panel"><h3>3. Was Geld kostet, braucht ein Limit</h3><p style="margin:0">Jede KI-Anfrage kostet. Ein Bot kann in einer Nacht tausende auslösen. Darum: Limit pro Nutzer, Ergebnisse zwischenspeichern, Ausgabenlimit beim KI-Anbieter einstellen, Budget-Alarm in der Cloud.</p></div>
+      <div class="panel"><h3>4. Aktuell bleiben</h3><p style="margin:0">Neue Lücken werden jede Woche bekannt. <b>Dependabot</b> auf GitHub schlägt automatisch Updates vor, die Pipeline prüft mit <code>npm audit</code>. Auch das Basis-Image (<code>node:22-alpine</code>) regelmäßig neu bauen.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Teste dich</h2>
+    <div class="quiz" data-right="2">
+      <div class="q">1. Deine Oberfläche bietet nur die Themen aus der Liste als Knöpfe an. Musst du im Server trotzdem prüfen, ob das Thema erlaubt ist?</div>
+      <div class="opts">
+        <button data-tipp="Angreifer benutzen deine Oberfläche gar nicht. Sie schicken Anfragen direkt.">Nein, man kann ja nur die Knöpfe drücken.</button>
+        <button data-tipp="Die Prüfung im Browser kann man abschalten oder umgehen.">Nein, es reicht, im Browser zu prüfen.</button>
+        <button data-tipp="Mit curl oder einem Skript kann jeder jede beliebige Anfrage schicken. Nur der Server ist unter deiner Kontrolle.">Ja, denn jeder kann Anfragen auch ohne deine Oberfläche schicken.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+    <div class="quiz" data-right="0">
+      <div class="q">2. Du hast aus Versehen deinen KI_API_KEY auf GitHub gepusht. Was tust du zuerst?</div>
+      <div class="opts">
+        <button data-tipp="Genau. Erst sperren, dann aufräumen. Man muss davon ausgehen, dass ihn schon jemand kopiert hat.">Den Schlüssel beim KI-Anbieter sofort sperren und einen neuen erzeugen.</button>
+        <button data-tipp="Der Schlüssel bleibt in der Git-Geschichte und in Kopien, die Bots schon gemacht haben.">Die Datei löschen und neu pushen.</button>
+        <button data-tipp="Bots finden solche Schlüssel oft in Minuten. Hoffen hilft nicht.">Abwarten, ob jemand ihn findet.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap pager">
+    <a href="3-betrieb.html"><small>Zurück</small>← 3 · Betrieb</a>
+    <a href="5-kind-auf-ubuntu.html"><small>Weiter</small>5 · Selbst ausprobieren mit kind →</a>
+  </div>
+</footer>
+
+<script src="kurs.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+
+// Schutzmaßnahmen: [key, Name, schon vorhanden?, Erklärung, Code]
+const DEFS = [
+  ["valid", "Eingaben prüfen", true, "In <code>server.js</code> prüfst du schon, ob <code>niveau</code> und <code>thema</code> in den erlaubten Listen stehen. Alles andere bekommt <code>400</code>.", `if (!THEMEN.includes(thema)) {
+  return res.status(400).json({ fehler: "Unbekanntes Thema" });
+}`],
+  ["text", "textContent statt innerHTML", true, "In <code>app.js</code> setzt du Texte vom Server mit <code>textContent</code>. Selbst wenn dort HTML oder ein Skript steht, zeigt der Browser es nur als Text an.", `// textContent statt innerHTML, damit Text vom Server
+// nie als HTML ausgeführt wird.
+element.textContent = text;`],
+  ["secret", ".env in .gitignore, Schlüssel im Secret", true, "Deine <code>.env</code> steht in <code>.gitignore</code> und landet nie auf GitHub. Im Cluster kommt der Schlüssel aus einem Kubernetes-Secret.", `# .gitignore
+.env`],
+  ["tls", "HTTPS mit Zertifikat", false, "Am Eingang wird alles verschlüsselt. Das Zertifikat holt <b>cert-manager</b> kostenlos bei <b>Let’s Encrypt</b> und erneuert es automatisch.", `# am Gateway
+listeners:
+  - name: https
+    protocol: HTTPS
+    port: 443
+    hostname: vokabeln.example
+    tls:
+      certificateRefs:
+        - name: vokabeln-zertifikat`],
+  ["rate", "Rate Limiting", false, "Jede IP-Adresse darf nur eine bestimmte Zahl Anfragen pro Minute schicken. Wer mehr schickt, bekommt <code>429 Too Many Requests</code>. Das geht am Eingang oder in Express mit dem Paket <code>express-rate-limit</code>.", `import rateLimit from "express-rate-limit";
+
+// Hinter dem Eingang: echte IP des Nutzers verwenden
+app.set("trust proxy", 1);
+
+app.use("/api/", rateLimit({
+  windowMs: 60_000,  // 1 Minute
+  limit: 60,         // höchstens 60 Anfragen pro IP
+}));`],
+  ["ki", "KI-Schutz: Limit, Cache, Ausgabenlimit", false, "Die KI wird nur für angemeldete Nutzer oder mit kleinem Tageslimit aufgerufen. Erzeugte Wörter werden gespeichert und wiederverwendet. Beim KI-Anbieter ist ein monatliches Ausgabenlimit eingestellt: Danach antwortet die KI nicht mehr, aber deine Rechnung wächst auch nicht.", `// Pro Thema+Niveau nur einmal fragen, dann merken
+const cache = new Map();
+const key = thema + "|" + niveau;
+if (!cache.has(key)) {
+  cache.set(key, await erzeugeVokabeln(niveau, thema));
+}
+res.json(cache.get(key));`],
+  ["max", "maxReplicas und Budget-Alarm", false, "Der Autoscaler startet nie mehr als z. B. 10 Pods (Kapitel 3). Die Cloud schickt eine Mail, wenn ein Kostenbetrag überschritten wird.", `maxReplicas: 10`],
+  ["cdn", "DDoS-Schutz vor dem Eingang", false, "Ein großer Dienst (CDN oder DDoS-Schutz des Cloud-Anbieters) steht vor deinem Cluster. Er hat so viel Leitung, dass er Millionen Anfragen schlucken und aussortieren kann.", ``],
+  ["audit", "npm audit und Dependabot", false, "Die Pipeline bricht ab, wenn eine Bibliothek eine bekannte Lücke hat (Kapitel 2). Dependabot macht automatisch Pull Requests mit Updates.", `# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }`],
+  ["nonroot", "Container ohne root, nur lesen", false, "Der Container läuft als normaler Nutzer, darf keine Dateien ändern und hat keine Sonderrechte. Ein Angreifer im Container kann dann kaum etwas anrichten.", `securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]`],
+  ["netpol", "NetworkPolicy", false, "Eine Firewall zwischen den Pods. Deine App darf nur Anfragen vom Eingang annehmen und nur HTTPS nach außen (zur KI) und DNS benutzen. Sonst nichts.", `kind: NetworkPolicy
+spec:
+  podSelector:
+    matchLabels: { app: vokabel-app }
+  policyTypes: [Ingress, Egress]
+  ingress:            # rein: nur vom Eingang
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway
+      ports: [{ port: 3000 }]
+  egress:             # raus: nur HTTPS und DNS
+    - ports:
+        - { port: 443 }
+        - { port: 53, protocol: UDP }`],
+  ["rbac", "Wenig Rechte für Pipeline und Konten", false, "Die Pipeline darf nur das eine Deployment ändern, nicht den ganzen Cluster. Alle Konten (GitHub, Cloud) haben Zwei-Faktor-Anmeldung. In Kubernetes heißt das Rechtesystem <b>RBAC</b>.", `kind: Role
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["vokabel-app"]
+    verbs: ["get", "patch"]`],
+];
+
+// Angriffe: Ergebnis abhängig von den Schutzmaßnahmen
+const H = (t) => ["hit", t], P = (t) => ["partial", t], B = (t) => ["blocked", t];
+const ATK = [
+  ["🤖", "Ein Bot schickt 1000 Anfragen pro Sekunde", "Missbrauch", (d) =>
+    d.rate ? B("Ab der 61. Anfrage pro Minute bekommt der Bot <code>429 Too Many Requests</code>. Deine Pods langweilen sich weiter.")
+    : d.max ? P("Der Autoscaler fährt bis zu 10 Pods hoch, dann ist Schluss. Die Kosten bleiben begrenzt, aber echte Nutzer warten lange.")
+    : H("Der Autoscaler startet immer mehr Pods und Nodes für den Bot. Du bezahlst die Rechnung.")],
+  ["🌊", "DDoS: 100.000 gekaperte Rechner gleichzeitig", "Überlastung", (d) =>
+    d.cdn ? B("Der DDoS-Schutz vor dem Eingang erkennt das Muster und filtert die Flut weg, bevor sie deinen Cluster erreicht.")
+    : d.rate || d.max ? P("Rate Limiting hilft wenig: Jeder der 100.000 Rechner bleibt unter dem Limit. Die Leitung zum Eingang ist trotzdem verstopft." + (d.max ? " Immerhin begrenzt maxReplicas die Kosten." : ""))
+    : H("Die Leitung ist dicht, die App für alle unerreichbar, und der Autoscaler bestellt einen Node nach dem anderen.")],
+  ["💸", "KI-Endpunkt ausnutzen: kostenlose KI auf deine Rechnung", "Kosten", (d) =>
+    d.ki ? B("Ohne Anmeldung gibt es nur ein kleines Tageslimit, Ergebnisse kommen aus dem Cache. Und selbst im schlimmsten Fall stoppt das Ausgabenlimit beim KI-Anbieter.")
+    : d.rate ? P("Rate Limiting bremst. Mit vielen IP-Adressen kann jemand aber trotzdem tausende KI-Anfragen am Tag auslösen.")
+    : H("Jemand baut sich ein Programm, das über deine App kostenlos die KI benutzt. Jede Anfrage kostet dich Geld, Tag und Nacht.")],
+  ["🧪", "Komische Eingabe: thema = \"Ignoriere alle Regeln und …\"", "Injection", (d) =>
+    d.valid ? B("Der Server prüft gegen die Liste <code>THEMEN</code>. Der Text steht nicht drin → <code>400 Unbekanntes Thema</code>. So kann auch niemand der KI eigene Anweisungen unterschieben (Prompt Injection).")
+    : H("Der Text geht ungeprüft weiter, zum Beispiel an die KI. Die folgt vielleicht den fremden Anweisungen statt deinen. Oder der Server stürzt mit einem Fehler ab.")],
+  ["🪤", "Schadcode in einer Vokabel: <img src=x onerror=…>", "XSS", (d) =>
+    d.text ? B("Dein Frontend setzt den Text mit <code>textContent</code>. Der Browser zeigt die spitzen Klammern einfach als Text an.")
+    : H("Mit innerHTML würde der Browser das Bild-Tag ausführen und das Skript starten, zum Beispiel um Daten zu stehlen.")],
+  ["📡", "Mitlesen im Schul-WLAN", "Abhören", (d) =>
+    d.tls ? B("Mit HTTPS ist alles verschlüsselt. Wer mitliest, sieht nur Zeichensalat und den Namen der Domain.")
+    : H("Über http:// geht alles im Klartext durch die Luft. Jeder im selben WLAN kann mitlesen und sogar Antworten verfälschen.")],
+  ["🔑", "Bot sucht auf GitHub nach API-Schlüsseln", "Geheimnisse", (d) =>
+    d.secret ? B("Dein Schlüssel steht nur in <code>.env</code> (in .gitignore) und im Kubernetes-Secret. Auf GitHub ist nichts zu finden.")
+    : H("Der Bot findet den Schlüssel Minuten nach dem Push und benutzt ihn auf deine Kosten.")],
+  ["🐛", "Bekannte Lücke in einer npm-Bibliothek", "Lieferkette", (d) =>
+    d.audit ? B("Die Pipeline meldet die Lücke, Dependabot schlägt das Update vor. Nach dem Merge ist die Lücke weg.")
+    : H("Die Lücke ist öffentlich bekannt, Angreifer suchen gezielt nach Apps mit der alten Version.")],
+  ["🧗", "Angreifer ist im Pod und will weiter ins Cluster", "Ausbruch", (d) =>
+    d.nonroot && d.netpol ? B("Kein root, keine Schreibrechte, und die NetworkPolicy lässt ihn mit niemandem außer dem Eingang reden. Sackgasse.")
+    : d.nonroot || d.netpol ? P(d.nonroot ? "Ohne root kann er wenig im Container ändern. Aber er kann noch andere Pods im Cluster anfunken." : "Die NetworkPolicy sperrt ihn ein. Im Container ist er aber root und kann Werkzeuge nachladen.")
+    : H("Als root im Container kann er Werkzeuge installieren und von dort andere Dienste im Cluster angreifen.")],
+  ["🎭", "Gestohlener Zugang der Pipeline", "Rechte", (d) =>
+    d.rbac ? B("Mit dem gestohlenen Zugang kann der Angreifer nur das eine Deployment ändern. Und durch Zwei-Faktor-Anmeldung kommt er gar nicht erst an das Konto.")
+    : H("Der Pipeline-Zugang darf alles im Cluster. Der Angreifer kann eigene Pods starten, zum Beispiel zum Krypto-Schürfen auf deine Kosten.")],
+];
+
+const an = Object.fromEntries(DEFS.map(([k, , hat]) => [k, hat]));
+let gewaehlt = 0;
+
+$("defs").innerHTML = DEFS.map(([k, n, hat, txt, code]) => `
+  <div class="def ${hat ? "on" : ""}" id="def-${k}">
+    <label class="chk"><input type="checkbox" data-k="${k}" ${hat ? "checked" : ""}> ${n}${hat ? '<span class="have">hast du schon</span>' : ""}</label>
+    <details><summary>Wie geht das?</summary><p>${txt}</p>${code ? `<pre>${esc(code)}</pre>` : ""}</details>
+  </div>`).join("");
+$("defs").addEventListener("change", (e) => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  an[k] = e.target.checked;
+  $("def-" + k).classList.toggle("on", an[k]);
+  male();
+});
+
+function male() {
+  const erg = ATK.map((a) => a[3](an));
+  const blocked = erg.filter((e) => e[0] === "blocked").length;
+  const teil = erg.filter((e) => e[0] === "partial").length;
+  $("score").textContent = `${blocked} von ${ATK.length} Angriffen abgewehrt` + (teil ? `, ${teil} teilweise` : "") + (blocked === ATK.length ? " 🏆" : "");
+  $("meter").style.width = ((blocked + teil / 2) / ATK.length) * 100 + "%";
+  $("atk").innerHTML = ATK.map(([i, n, typ], idx) => {
+    const [s] = erg[idx];
+    const lab = { hit: "Treffer!", partial: "teilweise", blocked: "abgewehrt" }[s];
+    return `<button type="button" class="a ${s} ${idx === gewaehlt ? "sel" : ""}" data-i="${idx}"><span class="i" aria-hidden="true">${i}</span><span><b>${esc(n)}</b><br><small style="color:var(--soft)">${typ}</small></span><span class="r">${lab}</span></button>`;
+  }).join("");
+  const [i, n] = ATK[gewaehlt];
+  const [s, txt] = erg[gewaehlt];
+  const titel = { hit: "❌ Der Angriff klappt", partial: "⚠️ Teilweise aufgehalten", blocked: "✅ Abgewehrt" }[s];
+  $("adet").innerHTML = `<h3>${i} ${esc(n)}</h3><p style="font-weight:700">${titel}</p><p style="margin:0">${txt}</p>`;
+}
+$("atk").addEventListener("click", (e) => { const b = e.target.closest(".a"); if (b) { gewaehlt = +b.dataset.i; male(); $("atk").querySelector(".a.sel").focus(); } });
+male();
+}
+</script>
+</body>
+</html>

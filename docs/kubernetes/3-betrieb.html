@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Betrieb: Skalierung, Kosten, Updates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kurs.css">
+<style>
+.scen{display:flex;flex-wrap:wrap;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px}
+.kpi small{display:block;color:var(--soft);font-size:13px}
+.kpi b{font:800 24px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.kpi.hot{border-color:var(--bad);color:var(--bad)}
+.farm{display:flex;flex-wrap:wrap;gap:10px;min-height:96px}
+.nd{border:2px dashed var(--line);border-radius:12px;padding:6px 8px;background:color-mix(in srgb,var(--blue) 8%,transparent);min-width:130px}
+.nd.coming{opacity:.5;border-color:var(--blue)}
+.nd small{display:block;font-size:12px;color:var(--soft);margin-bottom:4px}
+.nd .ps{display:grid;grid-template-columns:repeat(4,26px);gap:4px}
+.pd{width:26px;height:26px;border-radius:7px;border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 20%,var(--card));animation:pop .3s}
+.pd.hot{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 30%,var(--card))}
+.pd.starting{border-style:dashed;border-color:var(--soft);background:transparent}
+.pd.empty{border:1px dotted color-mix(in srgb,var(--line) 30%,transparent);background:transparent;animation:none}
+@keyframes pop{from{transform:scale(.3)}to{transform:none}}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 16px;margin-top:8px}
+.cfg label{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:15px}
+.cfg input[type=number]{width:90px;font:inherit;padding:6px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+.msg{font-weight:700;min-height:1.6em}
+/* Rolling Update */
+.ru{display:flex;flex-wrap:wrap;gap:10px;min-height:88px;align-items:flex-start}
+.rp{width:96px;border-radius:12px;border:2px solid var(--line);padding:6px 8px;background:var(--card);animation:pop .3s}
+.rp b{display:block;font:800 18px "JetBrains Mono",monospace}
+.rp small{font-size:12px;color:var(--soft);display:block;line-height:1.25}
+.rp.v1{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,var(--card))}
+.rp.v2{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.rp.v3{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.rp.starting{border-style:dashed}
+.rp.leaving{opacity:.35;border-style:dotted}
+.traffic{display:flex;height:26px;border-radius:8px;overflow:hidden;border:2px solid var(--line);margin:10px 0 4px}
+.traffic div{transition:width .5s;display:grid;place-items:center;font:700 12px "JetBrains Mono",monospace;color:#fff;white-space:nowrap;overflow:hidden}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="Kapitel">
+      <a href="index.html">Start</a><a href="1-app-in-kubernetes.html">1 Kubernetes</a><a href="2-ci-cd.html">2 CI/CD</a><span aria-current="page">3 Betrieb</span><a href="4-sicherheit.html">4 Sicherheit</a><a href="5-kind-auf-ubuntu.html">5 kind</a>
+    </nav>
+    <h1>Betrieb: Skalierung, Kosten, Updates</h1>
+    <p class="lead">Die App ist live. Nachts lernt fast niemand, am Abend vor der Klassenarbeit die halbe Schule. Kubernetes passt die Zahl der Pods automatisch an. Hier siehst du, wie das geht, was es kostet und wie neue Versionen ohne Ausfall eingespielt werden.</p>
+  </div>
+</header>
+
+<!-- Skalierung -->
+<section class="band">
+  <div class="wrap">
+    <h2>Automatische Skalierung</h2>
+    <div class="two">
+      <div>
+        <p>Der <b>Horizontal Pod Autoscaler</b> (HPA) schaut regelmäßig nach, wie stark die Pods ausgelastet sind (CPU). Arbeiten sie im Schnitt mehr als 70 %, startet er weitere Pods. Langweilen sie sich, baut er wieder welche ab. „Horizontal“ heißt: mehr Kopien, statt einen Pod stärker zu machen.</p>
+        <p>Passen keine Pods mehr auf die vorhandenen Nodes, bestellt der <b>Cluster Autoscaler</b> beim Cloud-Anbieter einen neuen Computer. Das dauert ein bis zwei Minuten.</p>
+      </div>
+<pre><span class="k">kind: HorizontalPodAutoscaler</span>
+spec:
+  scaleTargetRef:
+    kind: Deployment
+    name: vokabel-app
+  minReplicas: 2      <span class="c"># nie weniger (falls einer ausfällt)</span>
+  maxReplicas: 10     <span class="c"># nie mehr (Kostenbremse!)</span>
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          averageUtilization: 70</pre>
+    </div>
+
+    <div class="panel" style="margin-top:8px">
+      <h3>Wie viele Leute lernen gerade?</h3>
+      <div class="scen" role="group" aria-label="Situation wählen">
+        <button class="btn" data-u="5" type="button">🌙 Nachts</button>
+        <button class="btn" data-u="150" type="button">🏫 Nach der Schule</button>
+        <button class="btn" data-u="900" type="button">📚 Vor der Klassenarbeit</button>
+        <button class="btn" data-u="9000" type="button">📈 Viral auf TikTok</button>
+        <button class="btn" data-u="80000" type="button">🤖 Bot-Angriff</button>
+      </div>
+      <label for="users" style="display:block;margin-top:10px">Gleichzeitige Nutzer: <b id="ulab">150</b></label>
+      <input type="range" id="users" min="0" max="100" value="44">
+
+      <div class="kpis" aria-live="polite">
+        <div class="kpi"><small>Anfragen pro Sekunde</small><b id="k-rps">15</b></div>
+        <div class="kpi" id="kc"><small>CPU pro Pod</small><b id="k-cpu">0 %</b></div>
+        <div class="kpi"><small>Pods (Ist / Wunsch)</small><b id="k-pods">2 / 2</b></div>
+        <div class="kpi"><small>Nodes</small><b id="k-nodes">1</b></div>
+        <div class="kpi"><small>Kosten pro Stunde</small><b id="k-h">0,00 €</b></div>
+        <div class="kpi"><small>Pro Monat, wenn es so bliebe</small><b id="k-m">0 €</b></div>
+      </div>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <div class="farm" id="farm" aria-label="Nodes und Pods"></div>
+
+      <details>
+        <summary>Einstellungen und Beispielpreise ändern</summary>
+        <div class="cfg">
+          <label>maxReplicas <input type="number" id="c-max" value="10" min="2" max="60"></label>
+          <label>Pods pro Node <input type="number" id="c-ppn" value="4" min="1" max="16"></label>
+          <label>Anfragen/s, die ein Pod schafft <input type="number" id="c-cap" value="40" min="5" max="500"></label>
+          <label>Node: € pro Stunde <input type="number" id="c-node" value="0.05" step="0.01" min="0"></label>
+          <label>Grundkosten: € pro Stunde <input type="number" id="c-base" value="0.03" step="0.01" min="0"></label>
+          <label class="chk" style="justify-content:flex-start"><input type="checkbox" id="c-ki"> App fragt die KI nach neuen Wörtern</label>
+          <label>KI: € pro Anfrage <input type="number" id="c-kip" value="0.01" step="0.001" min="0"></label>
+          <label>Jede wievielte Anfrage geht an die KI? <input type="number" id="c-kin" value="20" min="1"></label>
+        </div>
+        <p class="note" style="margin-top:10px">Alles Beispielwerte zum Rechnen, keine echten Preise. Die Annahme: Jeder Nutzer klickt etwa alle 10 Sekunden. Grundkosten sind Load Balancer, Control Plane und Speicher. Sie fallen auch nachts an.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- Monat -->
+<section class="band alt">
+  <div class="wrap two">
+    <div>
+      <h2>Was kostet ein ganzer Monat?</h2>
+      <p>Niemand lernt 24 Stunden am Tag. Ein typischer Tag für deine App könnte so aussehen. Die Rechnung nimmt die Einstellungen von oben.</p>
+      <table>
+        <thead><tr><th>Zeit</th><th class="num">Stunden</th><th class="num">Nutzer</th><th class="num">Pods</th><th class="num">€ pro Tag</th></tr></thead>
+        <tbody id="day"></tbody>
+        <tfoot><tr><th colspan="4">Pro Monat (30 Tage)</th><th class="num" id="month" style="font-size:18px;color:var(--ink)"></th></tr></tfoot>
+      </table>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>Was du daraus lernst</h3>
+        <ul style="margin:0;padding-left:20px">
+          <li><b>Grundkosten laufen immer.</b> Auch nachts zahlst du für Control Plane, Load Balancer und die Mindest-Pods.</li>
+          <li><b>Skalierung spart Geld.</b> Ohne Autoscaler müsstest du den ganzen Tag so viele Pods bezahlen, wie du zur Spitze brauchst.</li>
+          <li><b>maxReplicas ist eine Kostenbremse.</b> Probier oben den Bot-Angriff: Ohne Obergrenze würdest du für die Bots bezahlen. Mit Obergrenze wird die App langsam, aber dein Konto bleibt heil.</li>
+          <li><b>Die KI ist der teuerste Teil.</b> Schalte sie oben ein. Jede KI-Anfrage kostet Geld, egal wie viele Pods laufen. Deshalb braucht der KI-Teil besonderen Schutz (Kapitel 4).</li>
+          <li><b>Budget-Alarm einrichten.</b> Alle Cloud-Anbieter können eine Mail schicken, wenn die Kosten eine Grenze überschreiten.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Rolling Update -->
+<section class="band">
+  <div class="wrap">
+    <h2>Updates ohne Ausfall: das Rolling Update</h2>
+    <div class="two">
+      <div>
+        <p>Die Pipeline aus Kapitel 2 sagt: „Nimm Version 2.“ Kubernetes schaltet dann nicht alles auf einmal aus. Es tauscht die Pods <b>einzeln</b> aus:</p>
+        <ol>
+          <li>Neuen Pod mit v2 starten.</li>
+          <li>Warten, bis seine <b>Readiness-Probe</b> grün ist: Kubernetes ruft <code>/api/gesundheit</code> auf und erwartet <code>200 OK</code>.</li>
+          <li>Erst dann einen alten v1-Pod beenden.</li>
+          <li>Wiederholen, bis alle Pods v2 sind.</li>
+        </ol>
+        <p>Probier auch die kaputte Version 3. Ihr Pod wird nie bereit, also hält Kubernetes das Update an. Die alten Pods laufen weiter.</p>
+      </div>
+<pre><span class="c"># im Deployment, beim Container:</span>
+readinessProbe:          <span class="c"># Darf der Pod Anfragen bekommen?</span>
+  httpGet:
+    path: /api/gesundheit
+    port: 3000
+  periodSeconds: 5
+livenessProbe:           <span class="c"># Lebt er noch? Sonst neu starten.</span>
+  httpGet:
+    path: /api/gesundheit
+    port: 3000
+  periodSeconds: 10
+
+<span class="c"># Strategie:</span>
+strategy:
+  rollingUpdate:
+    maxSurge: 1          <span class="c"># höchstens 1 Pod zusätzlich</span>
+    maxUnavailable: 0    <span class="c"># nie weniger als gewünscht</span></pre>
+    </div>
+
+    <div class="panel">
+      <div class="bar" role="group" aria-label="Update-Aktionen">
+        <button class="btn go" id="u2" type="button">⬆️ Update auf v2</button>
+        <button class="btn danger" id="u3" type="button">⬆️ Update auf v3 (kaputt)</button>
+        <button class="btn" id="ub" type="button">↩️ Rollback</button>
+      </div>
+      <div class="ru" id="ru" aria-label="Pods während des Updates"></div>
+      <div class="traffic" id="traffic" aria-hidden="true"></div>
+      <p class="note" id="tstat" style="margin:0" aria-live="polite"></p>
+      <div class="log" id="ulog" role="log" style="height:160px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Alltag -->
+<section class="band alt">
+  <div class="wrap">
+    <h2>Betrieb im Alltag</h2>
+    <div class="grid">
+      <div class="panel">
+        <h3>👀 Hinschauen</h3>
+        <p>Was <code>console.log</code> ausgibt, sammelt Kubernetes ein:</p>
+<pre class="cp">kubectl logs deployment/vokabel-app
+kubectl top pods
+kubectl get events</pre>
+        <p style="margin:0">Große Teams schicken Logs und Messwerte an Werkzeuge wie <b>Grafana</b> und lassen sich bei Problemen per Handy alarmieren.</p>
+      </div>
+      <div class="panel">
+        <h3>📏 Requests und Limits</h3>
+        <p>Jeder Pod sagt, was er braucht (<b>requests</b>) und was er höchstens bekommt (<b>limits</b>). Daran erkennt der Scheduler, wie viele Pods auf einen Node passen. Der HPA rechnet die Auslastung in Prozent der requests.</p>
+<pre>resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits:   { memory: 128Mi }</pre>
+        <p class="note" style="margin:0"><code>50m</code> = 50 Milli-CPU = ein Zwanzigstel eines Prozessorkerns.</p>
+      </div>
+      <div class="panel">
+        <h3>👋 Sauber aufhören</h3>
+        <p>Beendet Kubernetes einen Pod, schickt es erst das Signal <code>SIGTERM</code>. Deine App fängt es noch nicht ab. Dann wartet Kubernetes 30 Sekunden und beendet sie hart. Besser:</p>
+<pre class="cp">const server = app.listen(PORT, () =&gt; { … });
+
+process.on("SIGTERM", () =&gt; {
+  console.log("Feierabend: keine neuen Anfragen mehr");
+  server.close(() =&gt; process.exit(0));
+});</pre>
+      </div>
+    </div>
+    <div class="quiz" data-right="1" style="margin-top:24px">
+      <div class="q">Bei einem Bot-Angriff steigen deine Kosten stark. Was hilft am schnellsten?</div>
+      <div class="opts">
+        <button data-tipp="Mehr Pods bedienen auch mehr Bots, und du zahlst dafür.">maxReplicas auf 100 erhöhen.</button>
+        <button data-tipp="Die Obergrenze deckelt die Kosten. Dazu kommt Schutz am Eingang, siehe Kapitel 4.">Die Obergrenze (maxReplicas) niedrig halten und die Bots am Eingang aussperren.</button>
+        <button data-tipp="Dann sind auch die echten Nutzer ausgesperrt. Das wäre der Erfolg des Angreifers.">Den Cluster ausschalten.</button>
+      </div>
+      <div class="fb"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap pager">
+    <a href="2-ci-cd.html"><small>Zurück</small>← 2 · CI/CD</a>
+    <a href="4-sicherheit.html"><small>Weiter</small>4 · Schutz vor Missbrauch und Angriffen →</a>
+  </div>
+</footer>
+
+<script src="kurs.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const eur = (x, d = 2) => x.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }) + " €";
+const zahl = (x) => Math.round(x).toLocaleString("de-DE");
+
+// ---------- Modell ----------
+const MIN = 2, ZIEL = 0.7, KLICK = 0.1; // jeder Nutzer: 0,1 Anfragen pro Sekunde
+const cfg = () => ({
+  max: +$("c-max").value || 10, ppn: +$("c-ppn").value || 4, cap: +$("c-cap").value || 40,
+  node: +$("c-node").value, base: +$("c-base").value,
+  ki: $("c-ki").checked, kip: +$("c-kip").value, kin: Math.max(1, +$("c-kin").value || 20),
+});
+function rechne(nutzer, c = cfg()) {
+  const rps = nutzer * KLICK;
+  const pods = Math.min(c.max, Math.max(MIN, Math.ceil(rps / (c.cap * ZIEL))));
+  const nodes = Math.max(1, Math.ceil(pods / c.ppn));
+  const ki = c.ki ? (rps / c.kin) * 3600 * c.kip : 0;
+  return { rps, pods, nodes, proStd: c.base + nodes * c.node + ki, ki };
+}
+
+// ---------- Simulation: Pods wachsen schrittweise, Nodes kommen verzögert ----------
+const sliderZuNutzer = (v) => (v == 0 ? 0 : Math.round(10 ** ((v / 100) * 5)));
+const nutzerZuSlider = (u) => Math.round((Math.log10(Math.max(1, u)) / 5) * 100);
+const st = { nutzer: 150, pods: 2, nodes: 1, nodesBereit: 1, starting: 0 };
+
+function setNutzer(u) { st.nutzer = u; $("users").value = nutzerZuSlider(u); $("ulab").textContent = zahl(u); zeige(); }
+$("users").oninput = (e) => { st.nutzer = sliderZuNutzer(+e.target.value); $("ulab").textContent = zahl(st.nutzer); zeige(); };
+document.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => setNutzer(+b.dataset.u)));
+document.querySelectorAll(".cfg input").forEach((i) => (i.oninput = () => { zeige(); tag(); }));
+
+let nodeTimer = null;
+function takt() {
+  const c = cfg(), soll = rechne(st.nutzer, c);
+  // Nodes: neue brauchen Zeit, abbauen sofort (vereinfacht)
+  const nodesNoetig = Math.max(1, Math.ceil(soll.pods / c.ppn));
+  if (nodesNoetig > st.nodes && !nodeTimer) {
+    st.nodes++;
+    nodeTimer = setTimeout(() => { st.nodesBereit = st.nodes; nodeTimer = null; zeige(); }, 2500);
+  } else if (nodesNoetig < st.nodes && st.pods <= (st.nodes - 1) * c.ppn) { st.nodes--; st.nodesBereit = Math.min(st.nodesBereit, st.nodes); }
+  // Pods: HPA schrittweise, nur so viele wie auf bereite Nodes passen
+  const platz = st.nodesBereit * c.ppn;
+  if (st.pods < soll.pods && st.pods < platz) st.pods = Math.min(soll.pods, platz, st.pods + Math.max(1, Math.ceil(st.pods * 0.5)));
+  else if (st.pods > soll.pods) st.pods = Math.max(soll.pods, st.pods - 1);
+  zeige();
+}
+setInterval(takt, 700);
+
+function zeige() {
+  const c = cfg(), soll = rechne(st.nutzer, c);
+  const cpu = soll.rps / st.pods / c.cap; // Anteil der Kapazität
+  $("k-rps").textContent = zahl(soll.rps);
+  $("k-cpu").textContent = Math.round(cpu * 100) + " %";
+  $("kc").classList.toggle("hot", cpu > 1);
+  $("k-pods").textContent = `${st.pods} / ${soll.pods}`;
+  $("k-nodes").textContent = st.nodes;
+  const proStd = c.base + st.nodes * c.node + soll.ki;
+  $("k-h").textContent = eur(proStd);
+  $("k-m").textContent = eur(proStd * 730, 0);
+  let m = "";
+  if (cpu > 1.5) m = `🔥 Überlastet! Die Pods schaffen nur ${zahl(st.pods * c.cap)} von ${zahl(soll.rps)} Anfragen pro Sekunde. Viele Nutzer warten oder bekommen Fehler.` + (soll.pods >= c.max ? " maxReplicas ist erreicht." : "");
+  else if (cpu > ZIEL + 0.05 && st.pods < soll.pods) m = "⏫ Auslastung über 70 % → der HPA startet mehr Pods …";
+  else if (st.pods > soll.pods) m = "⏬ Wenig los → der HPA baut Pods ab (in echt wartet er dafür 5 Minuten, falls gleich wieder mehr los ist).";
+  else if (st.nodes > st.nodesBereit) m = "🖥️ Neuer Node wird beim Cloud-Anbieter bestellt …";
+  else if (st.pods === MIN && cpu < 0.3) m = "😴 Ruhig. 2 Pods laufen trotzdem, damit einer ausfallen darf.";
+  else m = "✅ Alles im grünen Bereich.";
+  if (soll.ki > 0 && soll.ki > c.base + st.nodes * c.node) m += " 💸 Die KI kostet mehr als der ganze Cluster.";
+  $("msg").textContent = m;
+
+  // Farm zeichnen
+  const farm = $("farm");
+  farm.innerHTML = "";
+  let rest = st.pods;
+  for (let n = 0; n < st.nodes; n++) {
+    const bereit = n < st.nodesBereit;
+    const d = document.createElement("div");
+    d.className = "nd" + (bereit ? "" : " coming");
+    const hier = bereit ? Math.min(c.ppn, rest) : 0;
+    rest -= hier;
+    d.innerHTML = `<small>node-${n + 1}${bereit ? "" : " · wird bestellt"}</small><div class="ps">` +
+      Array.from({ length: c.ppn }, (_, i) => `<span class="pd ${i < hier ? (cpu > 1 ? "hot" : "") : "empty"}"></span>`).join("") + "</div>";
+    farm.appendChild(d);
+  }
+}
+
+// ---------- Typischer Tag ----------
+const TAG = [["🌙 Nachts und vormittags", 16, 5], ["🏫 Nachmittags", 6, 150], ["📚 Abends vor Arbeiten", 2, 900]];
+function tag() {
+  const c = cfg();
+  let summe = 0;
+  $("day").innerHTML = TAG.map(([name, h, u]) => {
+    const r = rechne(u, c), kosten = r.proStd * h;
+    summe += kosten;
+    return `<tr><td>${name}</td><td class="num">${h}</td><td class="num">${zahl(u)}</td><td class="num">${r.pods}</td><td class="num">${eur(kosten)}</td></tr>`;
+  }).join("");
+  $("month").textContent = eur(summe * 30, 0);
+}
+setNutzer(150); tag();
+
+// ---------- Rolling Update ----------
+let pods = [], laeuft = false, aktuell = 1, ok = 0, fehler = 0;
+const N = 4;
+const id = () => Math.random().toString(36).slice(2, 7);
+for (let i = 0; i < N; i++) pods.push({ id: id(), v: 1, s: "ready" });
+const ulog = (t, cls = "") => { const d = document.createElement("div"); d.textContent = t; if (cls) d.className = cls; $("ulog").appendChild(d); $("ulog").scrollTop = $("ulog").scrollHeight; };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+const FARBE = { 1: "var(--blue)", 2: "var(--ok)", 3: "var(--bad)" };
+
+function maleRu() {
+  $("ru").innerHTML = pods.map((p) => {
+    const s = p.s === "ready" ? "bereit ✓" : p.s === "starting" ? `startet … ${p.probe ?? ""}` : p.s === "broken" ? "Readiness ✗" : "wird beendet";
+    return `<div class="rp v${p.v} ${p.s === "starting" || p.s === "broken" ? "starting" : ""} ${p.s === "leaving" ? "leaving" : ""}"><b>v${p.v}</b><small>${p.id}</small><small>${s}</small></div>`;
+  }).join("");
+  const bereit = pods.filter((p) => p.s === "ready");
+  const anteile = {};
+  bereit.forEach((p) => (anteile[p.v] = (anteile[p.v] ?? 0) + 1));
+  $("traffic").innerHTML = Object.entries(anteile).map(([v, n]) => `<div style="width:${(n / bereit.length) * 100}%;background:${FARBE[v]}">v${v} ${Math.round((n / bereit.length) * 100)} %</div>`).join("");
+  $("tstat").textContent = `Anfragen der Nutzer während der Updates: ${ok} beantwortet, ${fehler} fehlgeschlagen. Der Balken zeigt, welche Version sie gerade bekommen.`;
+}
+// Nutzer klicken die ganze Zeit weiter
+setInterval(() => { if (pods.some((p) => p.s === "ready")) ok += 3; else fehler += 3; maleRu(); }, 500);
+
+async function rollout(v) {
+  if (laeuft) return;
+  laeuft = true;
+  pods = pods.filter((p) => p.s !== "broken"); // hängende Pods eines alten Versuchs wegräumen
+  ulog(`$ kubectl set image deployment/vokabel-app app=vokabel-app:v${v}`, "hi");
+  while (pods.some((p) => p.v !== v)) {
+    const neu = { id: id(), v, s: "starting", probe: "" };
+    pods.push(neu); maleRu();
+    ulog(`+ Starte Pod ${neu.id} mit v${v}`);
+    let gesund = false;
+    for (let i = 1; i <= 3; i++) {
+      await pause(700);
+      neu.probe = `(Probe ${i})`; maleRu();
+      if (v !== 3) { gesund = true; break; }
+      ulog(`  GET /api/gesundheit → keine Antwort (Versuch ${i})`, "bad");
+    }
+    if (!gesund) {
+      neu.s = "broken"; maleRu();
+      ulog(`⏸ Rollout hängt: ${neu.id} wird nicht bereit. Die alten Pods arbeiten weiter.`, "bad");
+      ulog("  Tipp: Rollback drücken = kubectl rollout undo deployment/vokabel-app", "hi");
+      laeuft = false;
+      return;
+    }
+    neu.s = "ready"; maleRu();
+    ulog(`  GET /api/gesundheit → 200 OK. ${neu.id} bekommt jetzt Anfragen.`, "ok");
+    const alt = pods.find((p) => p.v !== v && p.s === "ready");
+    if (alt) {
+      alt.s = "leaving"; maleRu();
+      ulog(`- Beende alten Pod ${alt.id} (v${alt.v}): SIGTERM`);
+      await pause(600);
+      pods = pods.filter((p) => p !== alt); maleRu();
+    }
+  }
+  aktuell = v;
+  ulog(`✓ Rollout fertig: alle Pods laufen mit v${v}`, "ok");
+  laeuft = false;
+}
+$("u2").onclick = () => rollout(2);
+$("u3").onclick = () => rollout(3);
+$("ub").onclick = async () => {
+  if (laeuft) return;
+  const kaputt = pods.filter((p) => p.s === "broken");
+  if (kaputt.length) {
+    ulog("$ kubectl rollout undo deployment/vokabel-app", "hi");
+    pods = pods.filter((p) => p.s !== "broken"); maleRu();
+    ulog(`✓ Kaputter Pod entfernt. Es bleibt bei v${aktuell}.`, "ok");
+  } else if (aktuell > 1) {
+    ulog("$ kubectl rollout undo deployment/vokabel-app", "hi");
+    await rollout(aktuell - 1);
+  } else ulog("Es gibt keine ältere Version als v1.", "hi");
+};
+maleRu();
+ulog("4 Pods laufen mit v1.", "ok");
+}
+</script>
+</body>
+</html>

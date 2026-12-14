@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wortlisten – ¡Vamos!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#c60b1e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="¡Vamos!">
+  <script src="pwa.js" defer></script>
+</head>
+<body>
+  <nav class="navi" aria-label="Seiten">
+    <a href="./">Karten üben</a>
+    <a href="woerter.html" aria-current="page">Wortlisten</a>
+    <a href="uebungen.html">Übungen</a>
+  </nav>
+
+  <header class="kopf">
+    <h1 class="titel-klein">Wortlisten<span class="punkt">.</span></h1>
+    <p class="unterzeile">
+      <span id="gesamt">Alle</span> Wörter in 10 Wortarten: die aus deinen Karten plus die wichtigsten Grundwörter.<br>
+      <small>(Ohne „la cuenta“ verlässt du kein Restaurant.)</small>
+    </p>
+    <!-- Der wackelnde Kaktus von der Karten-Seite -->
+    <div class="kaktus" lang="es" title="Wackel, wackel, Kaktus!">
+      <p class="kaktus-text">¡Menéate, menéate, cactus!</p>
+      <span class="leer-emoji" aria-hidden="true">🌵</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Suchen und Deutsch verdecken -->
+    <div class="formular werkzeuge">
+      <label class="suchfeld">
+        <span>Suchen</span>
+        <input id="suche" type="search" placeholder="spanisch oder deutsch" autocomplete="off">
+      </label>
+      <label class="schalter">
+        <input id="nur-app" type="checkbox">
+        <span>Nur Wörter aus den Karten</span>
+      </label>
+      <button type="button" id="verdecken" class="los" aria-pressed="false">Deutsch verdecken</button>
+    </div>
+
+    <!-- Die Listen (eine pro Wortart) baut woerter.js -->
+    <div id="listen" class="listen"></div>
+
+    <p class="merk">
+      <strong>el</strong> = männlich, <strong>la</strong> = weiblich.
+      Adjektive auf <em>-o</em> werden weiblich zu <em>-a</em>: el perro pequeño, la casa pequeña.<br>
+      Rote Etiketten zeigen Thema und Niveau, wenn das Wort auch in den Karten vorkommt.
+      „e → ie“ heißt: Der Stamm ändert sich, z. B. pensar → pienso.<br>
+      🔊 liest das Wort und einen Beispielsatz vor.
+      Aufklappen: „Plural ▾“ bei Nomen, „Formen ▾“ (Konjugation) bei Verben, „Steigern ▾“ bei Adjektiven.
+    </p>
+  </main>
+
+  <footer class="fuss">
+    Hecho con ❤️ y demasiado café · Tipp: verdeck das Deutsche und tipp auf ein Feld, um die Lösung zu sehen<br>
+    <a href="impressum.html">Impressum</a>
+  </footer>
+
+  <script type="module" src="woerter.js"></script>
+</body>
+</html>

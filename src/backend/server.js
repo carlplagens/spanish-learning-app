@@ -1,5 +1,6 @@
 import express from "express";
 import path from "node:path";
+import { woerter, NIVEAUS, THEMEN } from "./woerter.js";
 
 const app = express();
 const PORT = 3000;
@@ -16,7 +17,12 @@ app.get("/api/gesundheit", (req, res) => {
   res.json({ status: "ok", zeit: new Date().toISOString() });
 });
 
-// Wörter für ein Niveau und Thema liefern (vorerst fest eingetragen)
+// Welche Niveaus und Themen gibt es? (Das Frontend baut daraus seine Auswahllisten)
+app.get("/api/themen", (req, res) => {
+  res.json({ niveaus: NIVEAUS, themen: THEMEN });
+});
+
+// Wörter für ein Niveau und Thema liefern
 app.post("/api/woerter", (req, res) => {
   const { niveau, thema } = req.body ?? {};
 
@@ -25,29 +31,18 @@ app.post("/api/woerter", (req, res) => {
       .status(400)
       .json({ fehler: "Bitte 'niveau' und 'thema' angeben." });
   }
+  if (!NIVEAUS.includes(niveau)) {
+    return res
+      .status(400)
+      .json({ fehler: `Unbekanntes Niveau. Erlaubt: ${NIVEAUS.join(", ")}` });
+  }
+  if (!THEMEN.includes(thema)) {
+    return res
+      .status(400)
+      .json({ fehler: `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}` });
+  }
 
-  const woerter = [
-    {
-      spanisch: "la cuenta",
-      deutsch: "die teure Rechnung",
-      beispiel: "La cuenta, por favor.",
-      beispiel_deutsch: "Die teure Rechnung, bitte.",
-    },
-    {
-      spanisch: "el camarero",
-      deutsch: "der Kellner",
-      beispiel: "El camarero trae el menú.",
-      beispiel_deutsch: "Der Kellner bringt die Speisekarte.",
-    },
-    {
-      spanisch: "la mesa",
-      deutsch: "der Tisch",
-      beispiel: "Una mesa para dos, por favor.",
-      beispiel_deutsch: "Einen Tisch für zwei, bitte.",
-    },
-  ];
-
-  res.json(woerter);
+  res.json(woerter[thema][niveau]);
 });
 
 // Unbekannter Pfad: keine der Routen oben hat gepasst

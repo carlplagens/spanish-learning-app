@@ -1,0 +1,792 @@
+/* Farben der spanischen Flagge: Rot und Gelb.
+   Hell- und Dunkelmodus folgen der Systemeinstellung. */
+:root {
+  color-scheme: light dark;
+  --akzent: #c60b1e;          /* Rot: gewählte Chips, spanische Wörter */
+  --akzent-dunkel: #8f0814;
+  --knopf: #ffc400;           /* Gelb: ¡Vamos!-Knopf, Nummern */
+  --knopf-text: #2a0f0c;      /* dunkle Schrift auf Gelb, weil Weiß zu schwach wäre */
+  --knopf-dunkel: #c99a00;
+  --erfolg: #c60b1e;          /* Fortschrittsbalken, „Gewusst“ */
+  --fokus: #8f0814;           /* Rahmen bei Tastatur-Fokus */
+  --hinten: light-dark(#ffd84d, #4a3a00);   /* Rückseite der Karten */
+  --grund: light-dark(#fff8e1, #1c0c0a);
+  --flaeche: light-dark(#ffffff, #2a1411);
+  --tinte: light-dark(#2a0f0c, #fff3e0);
+  --leise: light-dark(#6e4f45, #d6bfa9);
+  --linie: light-dark(#2a0f0c, #fff3e0);
+  --schatten: 5px 5px 0 var(--linie);
+  --rund: 22px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font: 17px/1.5 "Bricolage Grotesque", system-ui, sans-serif;
+  color: var(--tinte);
+  background:
+    radial-gradient(circle at 8% 12%, rgb(255 196 0 / 0.5) 0 160px, transparent 161px),
+    radial-gradient(circle at 92% 30%, rgb(198 11 30 / 0.22) 0 220px, transparent 221px),
+    var(--grund);
+  display: flex;
+  flex-direction: column;
+}
+
+main, .kopf, .fuss {
+  width: min(1040px, 100% - 32px);
+  margin-inline: auto;
+}
+
+/* ---------- Kopf ---------- */
+.kopf { padding: 36px 0 8px; text-align: center; }
+
+h1 {
+  margin: 12px 0 4px;
+  font-size: clamp(64px, 14vw, 150px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+}
+.umgedreht {
+  display: inline-block;
+  color: var(--akzent);
+  animation: wackeln 3s ease-in-out infinite;
+}
+.punkt { color: var(--knopf); }
+
+.unterzeile { margin: 12px 0 0; font-size: 20px; font-weight: 600; }
+.unterzeile small { font-weight: 400; color: var(--leise); }
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 14px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--flaeche);
+}
+.status::before {
+  content: "";
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--knopf);
+}
+.status.ok::before { background: #22a510; animation: puls 2s infinite; }
+.status.aus::before { background: var(--akzent); }
+
+/* ---------- Formular ---------- */
+.formular {
+  margin: 32px 0 24px;
+  padding: 24px;
+  display: grid;
+  gap: 22px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 8px 8px 0 var(--linie);
+}
+
+fieldset { margin: 0; padding: 0; border: 0; }
+legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.nr {
+  display: grid;
+  place-items: center;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--knopf);
+  color: var(--knopf-text);
+  font-size: 16px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.chip {
+  position: relative;
+  display: grid;
+  padding: 10px 16px;
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+  background: var(--grund);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.chip:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--linie); }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip-titel { font-weight: 800; }
+.chip small { font-size: 13px; color: var(--leise); }
+
+.chip:has(input:checked) {
+  background: var(--akzent);
+  color: #fff;
+  box-shadow: 3px 3px 0 var(--linie);
+  transform: translate(-2px, -2px) rotate(-1deg);
+}
+.chip:has(input:checked) small { color: #ffd9dc; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--fokus); outline-offset: 3px; }
+
+.los {
+  justify-self: start;
+  padding: 14px 30px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 3px solid var(--linie);
+  border-radius: 999px;
+  box-shadow: var(--schatten);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.los span { display: inline-block; transition: transform 0.2s; }
+.los:hover span { transform: translateX(6px); }
+.los:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--linie); }
+.los:disabled { opacity: 0.6; cursor: wait; }
+
+/* ---------- Anmeldung ---------- */
+.name-feld {
+  width: min(100%, 420px);
+  min-height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 20px;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+}
+.name-feld:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+#anmeldung[hidden], #lernbereich[hidden], #lernkarten[hidden] { display: none; }
+.begruessung {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 -8px;
+}
+.begruessung p { margin: 0; font-size: 24px; }
+.begruessung small { display: block; font-size: 15px; color: var(--leise); }
+
+/* ---------- Sprechtempo (Schieberegler) ---------- */
+.tempo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: -8px 0 24px;
+  font-weight: 700;
+}
+.tempo input { flex: 0 1 220px; accent-color: var(--akzent); cursor: pointer; }
+.tempo input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 4px; }
+.tempo output { min-width: 4ch; font-variant-numeric: tabular-nums; color: var(--akzent); }
+
+/* ---------- Meldungen ---------- */
+.meldung {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+  font-weight: 600;
+  background: light-dark(#ffe94d, #4a4200);
+}
+.meldung:empty { display: none; }
+.meldung.laedt::before {
+  content: "💃";
+  display: inline-block;
+  margin-right: 10px;
+  animation: tanzen 0.6s ease-in-out infinite alternate;
+}
+.meldung.fehler { background: light-dark(#ffd3d6, #4d0a10); }
+
+/* ---------- Fortschritt ---------- */
+.fortschritt { margin-bottom: 24px; }
+.fortschritt p { margin: 8px 0 0; font-weight: 600; }
+.balken {
+  height: 18px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  overflow: hidden;
+}
+.fuellung {
+  width: 0;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, var(--erfolg) 0 12px, #e8424f 12px 24px);
+  transition: width 0.4s ease-out;
+}
+
+/* ---------- Karten im Raster ---------- */
+.karten {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 28px;
+}
+
+.karte {
+  rotate: var(--neigung);
+  animation: reinfliegen 0.45s cubic-bezier(.2, 1.4, .4, 1) var(--verzoegerung) both;
+  transition: rotate 0.2s;
+}
+.karte:hover { rotate: 0deg; }
+
+.drehen {
+  display: grid;
+  width: 100%;
+  min-height: 230px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  perspective: 1000px;
+}
+.drehen:focus-visible { outline: 3px solid var(--fokus); outline-offset: 6px; border-radius: var(--rund); }
+
+.seite {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+  backface-visibility: hidden;
+  transition: transform 0.5s cubic-bezier(.4, 1.6, .5, 1);
+}
+.vorne {
+  justify-content: space-between;
+  background: var(--flaeche);
+}
+.hinten {
+  gap: 6px;
+  background: var(--hinten);
+  color: var(--tinte);
+  transform: rotateY(180deg);
+}
+.karte.umgedreht .vorne { transform: rotateY(-180deg); }
+.karte.umgedreht .hinten { transform: rotateY(0deg); }
+
+.wort {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--akzent);
+}
+.hinweis { font-size: 14px; color: var(--leise); }
+
+.deutsch { font-size: 24px; font-weight: 800; line-height: 1.15; }
+.beispiel {
+  margin-top: auto;
+  padding: 10px 12px 2px;
+  border-radius: 12px 12px 0 0;
+  background: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.2));
+  font-weight: 600;
+}
+.beispiel-de {
+  padding: 0 12px 10px;
+  border-radius: 0 0 12px 12px;
+  background: light-dark(rgb(255 255 255 / 0.6), rgb(0 0 0 / 0.2));
+  font-size: 15px;
+}
+
+/* Gewusst / Nochmal */
+.karte.gewusst .vorne { background: light-dark(#ffe3e5, #3d0d10); }
+.karte.gewusst .vorne::after { content: "✓ ¡Lo sé!"; color: var(--akzent-dunkel); font-weight: 800; }
+.karte.nochmal .vorne::after { content: "↻ Kommt wieder dran"; color: var(--akzent-dunkel); font-weight: 800; }
+
+.leiste { display: flex; gap: 8px; margin-top: 14px; }
+.leiste button {
+  flex: 1;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tinte);
+  background: var(--flaeche);
+  border: 2px solid var(--linie);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.1s, background 0.15s;
+}
+.leiste button:hover { transform: translateY(-2px); }
+.leiste .sprechen { flex: 0 0 48px; }
+/* Leuchtet gelb, solange vorgelesen wird: so sieht man, ob die Sprachausgabe läuft */
+.leiste .sprechen.spricht { background: var(--knopf); animation: puls 1s infinite; }
+.leiste .gewusst-knopf:hover { background: var(--erfolg); color: #fff; }
+.leiste .nochmal-knopf:hover { background: var(--knopf); color: var(--knopf-text); }
+.leiste button:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* ---------- Leerer Zustand ---------- */
+.leer {
+  margin: 40px 0;
+  text-align: center;
+  font-size: 18px;
+  color: var(--leise);
+}
+.leer[hidden] { display: none; }
+.leer-emoji { display: block; font-size: 56px; animation: wackeln 4s ease-in-out infinite; }
+
+/* ---------- Fuß ---------- */
+.fuss {
+  margin-top: auto;
+  padding: 40px 0 28px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--leise);
+}
+.fuss a { color: inherit; font-weight: 700; }
+.fuss a:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* Textseiten wie das Impressum */
+.textseite { gap: 4px; }
+.textseite h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: var(--akzent); }
+.textseite p { margin: 0 0 14px; }
+.textseite mark { padding: 0 4px; border-radius: 4px; background: var(--knopf); color: var(--knopf-text); }
+
+kbd {
+  padding: 1px 7px;
+  border: 2px solid var(--leise);
+  border-bottom-width: 4px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 700;
+}
+
+/* ---------- Navigation ---------- */
+.navi {
+  width: min(1040px, 100% - 32px);
+  margin: 16px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.navi a {
+  padding: 8px 18px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--tinte);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.navi a:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--linie); }
+.navi a[aria-current="page"] { background: var(--akzent); color: #fff; }
+.navi a:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
+
+/* ---------- Seite „Wortlisten“ ---------- */
+.titel-klein { font-size: clamp(52px, 10vw, 96px); }
+
+.werkzeuge {
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+}
+.schalter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.schalter input { width: 22px; height: 22px; accent-color: var(--akzent); cursor: pointer; }
+.schalter input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .thema {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--akzent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.suchfeld { display: grid; gap: 8px; font-size: 20px; font-weight: 800; }
+.suchfeld input {
+  min-height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+}
+.suchfeld input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+#verdecken[aria-pressed="true"] { background: var(--akzent); color: #fff; }
+
+.listen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.liste {
+  padding: 20px 22px 12px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+  /* Keine Schräglage: Die Listen sind sehr lang, ein gedrehter Kasten
+     lässt die Seite beim Scrollen ruckeln. */
+}
+.liste h2 {
+  display: flex;
+  flex-wrap: wrap; /* lange Titel: Anzahl rutscht in die nächste Zeile */
+  gap: 2px 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 8px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--akzent);
+}
+.liste .anzahl { font-size: 14px; font-weight: 600; color: var(--leise); white-space: nowrap; }
+.liste ul { list-style: none; margin: 0; padding: 0; }
+.liste li {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr; /* 🔊 | spanisch | deutsch */
+  gap: 10px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 2px dashed light-dark(#ecd9c6, #4a2e28);
+}
+.liste .es { font-weight: 800; }
+.liste .zusatz { margin-left: 6px; font-size: 13px; font-weight: 400; color: var(--leise); }
+.liste .de {
+  padding: 2px 8px;
+  margin: -2px -8px;
+  font: inherit;
+  text-align: left;
+  color: var(--tinte);
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: default;
+}
+.verdeckt .de { cursor: pointer; }
+.verdeckt .de:not(.offen) {
+  color: transparent;
+  background: var(--hinten);
+  user-select: none;
+}
+.verdeckt .de:not(.offen):hover { background: var(--knopf); }
+.verdeckt .de.offen { background: light-dark(#ffe3e5, #3d0d10); }
+.liste .de:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste li[hidden] { display: none; }
+.liste li.kein-treffer { display: block; color: var(--leise); font-weight: 600; }
+.liste li.kein-treffer[hidden] { display: none; }
+
+/* Wackelnder Kaktus unter der Überschrift */
+.kaktus { margin-top: 16px; text-align: center; }
+.kaktus-text { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--akzent); }
+.kaktus .leer-emoji { display: inline-block; transform-origin: 50% 90%; } /* wackelt vom Topf aus */
+
+/* Sprungleiste zu den Wortarten */
+.sprungleiste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+.sprungleiste a {
+  padding: 6px 14px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--tinte);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.sprungleiste a:hover { background: var(--knopf); color: var(--knopf-text); }
+.sprungleiste a:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste { scroll-margin-top: 16px; } /* beim Springen etwas Abstand nach oben */
+.sprungleiste .alle-falten {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.sprungleiste .alle-falten:hover { background: var(--knopf-dunkel); }
+.sprungleiste .alle-falten:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* Überschrift als Knopf zum Zu- und Aufklappen */
+.liste .falt-knopf {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.liste .falt-knopf .pfeil { font-size: 18px; color: var(--leise); }
+.liste .falt-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 4px; border-radius: 6px; }
+/* Zugeklappt: nur die Überschrift bleibt */
+.liste.zu ul, .liste.zu .mehr { display: none; }
+.liste.zu h2 { margin-bottom: 0; }
+/* Offene Listen beginnen in einer neuen Reihe unter den geschlossenen */
+.liste.zu + .liste:not(.zu) { grid-column-start: 1; }
+
+/* 🔊 in den Wortlisten und der Beispielsatz darunter */
+.liste .sprech-knopf {
+  align-self: start;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+  vertical-align: 1px;
+}
+.liste .sprech-knopf:hover { background: var(--knopf-dunkel); }
+.liste .sprech-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .sprech-knopf.spricht { animation: puls 1s infinite; }
+.liste .beispielsatz {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: light-dark(#ffe3e5, #3d0d10);
+  font-size: 15px;
+}
+.liste .satz-es { font-weight: 700; font-style: italic; }
+.liste .satz-de, .liste .satz-fehler { font-size: 14px; color: var(--leise); }
+.verdeckt .beispielsatz .satz-de { display: none; } /* beim Verdecken auch die Übersetzung verstecken */
+
+/* Konjugation bei Verben */
+.liste .formen-knopf {
+  margin-left: 6px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  vertical-align: 2px;
+}
+.liste .formen-knopf:hover { background: var(--knopf-dunkel); }
+.liste .formen-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .formen {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: light-dark(#fff3c4, #3a2c00);
+  font-size: 15px;
+}
+/* Plural und Steigerung: zwei Spalten, Beschriftung und Form */
+.liste .formen.tabelle { grid-template-columns: auto 1fr; gap: 4px 14px; align-items: baseline; }
+.liste .formen.tabelle .form { font-weight: 600; }
+.liste .formen[hidden] { display: none; }
+.liste .formen-notiz { grid-column: 1 / -1; margin: 0; font-size: 14px; font-weight: 600; }
+.liste .zeit h3 { margin: 0 0 4px; font-size: 16px; font-weight: 800; color: var(--akzent); }
+.liste .zeit h3 small { display: block; font-size: 12px; font-weight: 400; color: var(--leise); }
+.liste .person { font-size: 13px; color: var(--leise); }
+
+/* Pfeil „20 weitere“ unter jeder Liste */
+.liste .mehr {
+  display: block;
+  width: 100%;
+  margin: 4px 0 6px;
+  padding: 10px;
+  font: inherit;
+  font-weight: 800;
+  color: var(--knopf-text);
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+}
+/* Beim Darüberfahren nur die Farbe ändern, nichts verschieben:
+   Bewegte Elemente unter der Maus lassen die Seite wackeln. */
+.liste .mehr:hover { background: var(--knopf-dunkel); }
+.liste .mehr[hidden] { display: none; }
+.liste .mehr:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+.merk { margin: 28px 0 0; text-align: center; color: var(--leise); }
+
+/* ---------- Seite „Übungen“ ---------- */
+.aufgabe {
+  margin-top: 8px;
+  padding: 28px 24px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 8px 8px 0 var(--linie);
+  text-align: center;
+  scroll-margin-top: 16px;
+}
+.aufgabe[hidden] { display: none; }
+.frage-hinweis { margin: 0 0 6px; font-weight: 600; color: var(--leise); }
+.frage-wort {
+  margin: 0 0 20px;
+  font-size: clamp(32px, 6vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--akzent);
+}
+.frage-satz { margin: 8px 0 4px; font-size: clamp(22px, 4vw, 30px); font-weight: 700; }
+.frage-satz .luecke { padding: 0 6px; border-radius: 8px; background: var(--hinten); letter-spacing: 2px; }
+.frage-uebersetzung { margin: 0 0 18px; color: var(--leise); }
+.frage-tipp { margin: 12px 0 0; font-size: 14px; color: var(--leise); }
+
+.optionen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+.option {
+  padding: 14px 18px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.option:hover:not(:disabled) { background: var(--hinten); }
+.option:disabled { cursor: default; }
+.option:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
+
+.eingabe { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.eingabe input {
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-height: 52px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 20px;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 16px;
+}
+.eingabe input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* richtig = grün, falsch = rot */
+.option.richtig, .eingabe input.richtig { background: light-dark(#d7f5d0, #173d12); border-color: #22a510; }
+.option.falsch, .eingabe input.falsch { background: light-dark(#ffd3d6, #4d0a10); border-color: var(--akzent); }
+
+.rueckmeldung {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 16px;
+}
+.rueckmeldung.gut { background: light-dark(#e6f9e1, #1d3318); }
+.rueckmeldung.schlecht { background: light-dark(#ffe3e5, #3d0d10); }
+.rueckmeldung strong { font-size: 24px; }
+.rueckmeldung p { margin: 0; }
+.rueck-beispiel { font-size: 14px; color: var(--leise); }
+.rueckmeldung .los { justify-self: center; margin-top: 6px; }
+
+.los.klein { padding: 10px 22px; font-size: 18px; box-shadow: 3px 3px 0 var(--linie); }
+.los.zweit { background: var(--flaeche); color: var(--tinte); }
+.ergebnis-titel { margin: 8px 0; font-size: 20px; }
+.falsche-liste { display: inline-block; margin: 0 0 16px; padding: 0; list-style: none; text-align: left; }
+.falsche-liste li { padding: 4px 0; border-bottom: 2px dashed light-dark(#ecd9c6, #4a2e28); }
+.ergebnis-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* ---------- Konfetti ---------- */
+.konfetti {
+  position: fixed;
+  top: -40px;
+  z-index: 10;
+  font-size: 28px;
+  pointer-events: none;
+  animation: fallen linear forwards;
+}
+
+/* ---------- Animationen ---------- */
+@keyframes wackeln { 0%, 100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+@keyframes tanzen { to { transform: rotate(15deg) translateY(-3px); } }
+@keyframes puls { 50% { box-shadow: 0 0 0 6px rgb(34 165 16 / 0.3); } }
+@keyframes reinfliegen { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
+@keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
+
+@media (max-width: 600px) {
+  .formular { padding: 18px; box-shadow: 5px 5px 0 var(--linie); }
+  .los { justify-self: stretch; }
+  .werkzeuge { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Vokabeltest ---------- */
+.start-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+#test[hidden], #test-frage[hidden], #test-ende[hidden], #test-rueckmeldung[hidden] { display: none; }
+.test-kopf { margin: 0 0 8px; color: var(--leise); }
+.test .balken { margin: 0 auto 22px; max-width: 420px; }
+.test-vorlesen {
+  margin-left: 8px;
+  padding: 2px 10px;
+  font-size: 22px;
+  vertical-align: middle;
+  background: var(--knopf);
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.test-vorlesen:hover { background: var(--knopf-dunkel); }
+.test-vorlesen:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.test-vorlesen.spricht { animation: puls 1s infinite; }
+.test-vorlesen[hidden] { display: none; }
+/* „fast“ = orange, zwischen grün und rot */
+.eingabe input.fast { background: light-dark(#ffe9c7, #4a3000); border-color: #e07b00; }
+.rueckmeldung.mittel { background: light-dark(#fff1dc, #3a2800); }
+.eingabe input:disabled { opacity: 1; color: var(--tinte); }
+.test .ergebnis-titel { margin: 0 0 6px; font-size: clamp(26px, 5vw, 36px); color: var(--akzent); }
+#test-ende .leer-emoji { margin: 0; }
+#test-ende .frage-tipp { margin: 0 0 18px; }

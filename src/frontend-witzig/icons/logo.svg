@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Logo von „¡Vamos!“: Sprechblase in Flaggenfarben mit „¡ñ!“.
+       Randlos gelb, Inhalt in der sicheren Zone (maskable icons). -->
+  <rect width="512" height="512" fill="#ffc400"/>
+  <circle cx="440" cy="70" r="120" fill="#c60b1e" opacity="0.18"/>
+  <g transform="translate(256 262) scale(0.9) translate(-256 -262)">
+    <path transform="translate(16 16)" fill="#2a0f0c"
+      d="M152,112 H360 A56,56 0 0 1 416,168 V296 A56,56 0 0 1 360,352 H210 L128,416 L150,352 A56,56 0 0 1 96,296 V168 A56,56 0 0 1 152,112 Z"/>
+    <path fill="#c60b1e" stroke="#2a0f0c" stroke-width="12" stroke-linejoin="round"
+      d="M152,112 H360 A56,56 0 0 1 416,168 V296 A56,56 0 0 1 360,352 H210 L128,416 L150,352 A56,56 0 0 1 96,296 V168 A56,56 0 0 1 152,112 Z"/>
+    <g fill="none" stroke="#fff8e1" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M228,214 V300 M228,250 Q228,212 266,212 Q304,212 304,250 V300"/>
+      <path d="M226,168 C242,146 254,156 266,164 C278,172 290,180 306,160" stroke-width="22"/>
+    </g>
+    <g fill="#fff8e1">
+      <circle cx="168" cy="182" r="20"/>
+      <path d="M159,222 H177 L190,296 Q190,316 168,316 Q146,316 146,296 Z"/>
+      <circle cx="352" cy="294" r="20"/>
+      <path d="M343,256 H361 L374,174 Q374,154 352,154 Q330,154 330,174 Z"/>
+    </g>
+  </g>
+</svg>

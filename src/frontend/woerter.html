@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wortlisten – Spanisch lernen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="kopf">
+    <div class="inhalt">
+      <nav class="navi" aria-label="Seiten">
+        <a href="/">Wörter lernen</a>
+        <a href="/woerter.html" aria-current="page">Wortlisten</a>
+      </nav>
+      <h1>Wortlisten</h1>
+      <p class="unterzeile">Nomen, Verben und Adjektive mit ihrer deutschen Bedeutung.</p>
+    </div>
+  </header>
+
+  <main class="inhalt">
+    <!-- Werkzeuge: Suchen und Deutsch verdecken -->
+    <div class="werkzeuge">
+      <div class="feld">
+        <label for="suche">Suchen</label>
+        <input id="suche" type="search" placeholder="spanisch oder deutsch" autocomplete="off">
+      </div>
+      <button type="button" id="verdecken" aria-pressed="false">Deutsch verdecken</button>
+    </div>
+
+    <!-- Die drei Listen baut woerter.js -->
+    <div id="listen" class="listen"></div>
+
+    <p class="hinweis">
+      <b>el</b> = männlich, <b>la</b> = weiblich. Adjektive auf <i>-o</i> haben eine weibliche Form auf <i>-a</i>:
+      el perro pequeño, la casa pequeña.
+    </p>
+  </main>
+
+  <footer class="fuss">
+    <div class="inhalt">¡Buena suerte! Viel Erfolg beim Lernen.</div>
+  </footer>
+
+  <script type="module" src="woerter.js"></script>
+</body>
+</html>

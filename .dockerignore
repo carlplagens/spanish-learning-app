@@ -1,0 +1,12 @@
+node_modules
+.git
+.vscode
+.env
+.env.*
+daten
+docs
+*.md
+api.http
+**/*.test.js
+Dockerfile
+.dockerignore

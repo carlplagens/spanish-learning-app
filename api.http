@@ -4,6 +4,9 @@
 
 @basis = http://localhost:3000
 
+### 0) Niveaus und Themen – erwartet: 200 + { niveaus, themen }
+GET {{basis}}/api/themen
+
 ### 1) Gesundheitscheck – erwartet: 200 + { status, zeit }
 GET {{basis}}/api/gesundheit
 
@@ -13,7 +16,16 @@ Content-Type: application/json
 
 {
   "niveau": "A1",
-  "thema": "Im Restaurant"
+  "thema": "Restaurant"
+}
+
+### 2b) Anderes Niveau und Thema – erwartet: 200 + 3 andere Wörter
+POST {{basis}}/api/woerter
+Content-Type: application/json
+
+{
+  "niveau": "B2",
+  "thema": "Arbeit"
 }
 
 ### 3) Fehler: falscher Pfad – erwartet: 404
@@ -33,5 +45,14 @@ Content-Type: application/json
 
 {
   "niveau": "A1"
-  "thema": "Im Restaurant"
+  "thema": "Restaurant"
+}
+
+### 6) Fehler: unbekanntes Thema – erwartet: 400
+POST {{basis}}/api/woerter
+Content-Type: application/json
+
+{
+  "niveau": "A1",
+  "thema": "Weltraum"
 }
