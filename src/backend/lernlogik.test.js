@@ -6,6 +6,10 @@ import {
   bewerte,
   aktualisiereBox,
   waehleTestwoerter,
+  faelligAm,
+  istFaellig,
+  tagVon,
+  bewerteKarte,
   fragetyp,
   baueFrage,
   erwarteteAntwort,
@@ -96,30 +100,45 @@ describe("aktualisiereBox", () => {
 });
 
 describe("waehleTestwoerter", () => {
+  const jetzt = new Date("2026-12-10T12:00:00Z");
   const woerter = [
     { id: "a", thema: "Schule", box: 0, geuebt: "2026-12-09T10:00:00Z" },
-    { id: "b", thema: "Schule", box: 3, letztesErgebnis: "falsch", geuebt: "2026-12-10T09:00:00Z" },
-    { id: "c", thema: "Schule", box: 5 },
+    { id: "b", thema: "Schule", box: 3, letztesErgebnis: "falsch", geuebt: "2026-12-10T09:00:00Z" }, // fällig erst am 14.
+    { id: "c", thema: "Schule", box: 5, geuebt: "2026-12-01T10:00:00Z" }, // gelernt, fällig erst am 31.
     { id: "d", thema: "Restaurant", box: 0 },
     { id: "e", thema: "Schule", box: 0, geuebt: "2026-12-01T10:00:00Z" },
     { id: "f", thema: "Schule", box: 1 },
   ];
   const ids = (liste) => liste.map((wort) => wort.id);
 
-  test("Reihenfolge: zuletzt falsch, dann niedrige Box, dann lange nicht geübt", () => {
-    // b: zuletzt falsch · e vor a: beide Box 0, e länger nicht geübt · f: Box 1
-    assert.deepEqual(ids(waehleTestwoerter(woerter, "Schule", 10)), ["b", "e", "a", "f"]);
+  test("erst fällige Wörter (niedrige Box, lange nicht geübt), dann die bald fälligen", () => {
+    assert.deepEqual(ids(waehleTestwoerter(woerter, "Schule", 10, { jetzt })), ["e", "a", "f", "b"]);
   });
 
-  test("keine Wörter aus Box 5 und nur das gewählte Thema", () => {
-    const auswahl = ids(waehleTestwoerter(woerter, "Schule", 10));
+  test("nurFaellig: nur Wörter, die heute dran sind", () => {
+    assert.deepEqual(ids(waehleTestwoerter(woerter, "Schule", 10, { jetzt, nurFaellig: true })), ["e", "a", "f"]);
+  });
+
+  test("zuletzt falsch beantwortete fällige Wörter kommen zuerst", () => {
+    const spaeter = new Date("2026-12-20T12:00:00Z");
+    assert.equal(waehleTestwoerter(woerter, "Schule", 10, { jetzt: spaeter })[0].id, "b");
+  });
+
+  test("gelernte Wörter (Box 5) erst nach 30 Tagen, nur das gewählte Thema", () => {
+    const auswahl = ids(waehleTestwoerter(woerter, "Schule", 10, { jetzt }));
     assert.ok(!auswahl.includes("c"));
     assert.ok(!auswahl.includes("d"));
+    const vielSpaeter = new Date("2027-01-05T12:00:00Z");
+    assert.ok(ids(waehleTestwoerter(woerter, "Schule", 10, { jetzt: vielSpaeter })).includes("c"));
+  });
+
+  test("thema null: alle Themen", () => {
+    assert.ok(ids(waehleTestwoerter(woerter, null, 10, { jetzt })).includes("d"));
   });
 
   test("höchstens „anzahl“ Wörter, Original bleibt unverändert", () => {
     const vorher = ids(woerter);
-    assert.equal(waehleTestwoerter(woerter, "Schule", 2).length, 2);
+    assert.equal(waehleTestwoerter(woerter, "Schule", 2, { jetzt }).length, 2);
     assert.deepEqual(ids(woerter), vorher);
   });
 
@@ -128,7 +147,54 @@ describe("waehleTestwoerter", () => {
       { id: "alt", thema: "X", box: 1, geuebt: "2026-01-01T00:00:00Z" },
       { id: "neu", thema: "X", box: 1 },
     ];
-    assert.deepEqual(ids(waehleTestwoerter(liste, "X", 2)), ["neu", "alt"]);
+    assert.deepEqual(ids(waehleTestwoerter(liste, "X", 2, { jetzt })), ["neu", "alt"]);
+  });
+});
+
+describe("Fälligkeit", () => {
+  test("Abstand hängt von der Box ab", () => {
+    const wort = { box: 3, geuebt: "2026-12-10T08:00:00Z" };
+    assert.equal(faelligAm(wort).toISOString(), "2026-12-14T08:00:00.000Z");
+    assert.equal(istFaellig(wort, new Date("2026-12-13T08:00:00Z")), false);
+    assert.equal(istFaellig(wort, new Date("2026-12-14T08:00:00Z")), true);
+  });
+
+  test("nie geübt: sofort fällig", () => {
+    assert.equal(istFaellig({ box: 0 }), true);
+  });
+
+  test("tagVon liefert JJJJ-MM-TT", () => {
+    assert.match(tagVon(new Date()), /^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("bewerteKarte", () => {
+  test("„gewusst“ hebt höchstens bis Box 2", () => {
+    const wort = { box: 0 };
+    bewerteKarte(wort, "gewusst");
+    bewerteKarte(wort, "gewusst");
+    bewerteKarte(wort, "gewusst");
+    assert.equal(wort.box, 2);
+    assert.equal(wort.richtig, 3);
+    assert.ok(wort.geuebt);
+  });
+
+  test("„gewusst“ senkt keine höhere Box", () => {
+    const wort = { box: 4 };
+    bewerteKarte(wort, "gewusst");
+    assert.equal(wort.box, 4);
+  });
+
+  test("„nochmal“ geht eine Box zurück und merkt sich den Fehler", () => {
+    const wort = { box: 3 };
+    bewerteKarte(wort, "nochmal");
+    assert.equal(wort.box, 2);
+    assert.equal(wort.falsch, 1);
+    assert.equal(wort.letztesErgebnis, "falsch");
+  });
+
+  test("unbekannte Bewertung wirft", () => {
+    assert.throws(() => bewerteKarte({ box: 0 }, "vielleicht"));
   });
 });
 

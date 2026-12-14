@@ -22,7 +22,7 @@ WORKDIR /app
 COPY --from=abhaengigkeiten /app/node_modules ./node_modules
 COPY package.json ./
 # Nur was server2 braucht: Backend-Module und die witzige Oberfläche
-COPY src/backend/server2.js src/backend/speicher.js src/backend/lernlogik.js \
+COPY src/backend/server2.js src/backend/speicher.js src/backend/lernlogik.js src/backend/konto.js \
      src/backend/woerter.js src/backend/woerter-extra.js ./src/backend/
 COPY src/frontend-witzig ./src/frontend-witzig
 

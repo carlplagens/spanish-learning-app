@@ -2,35 +2,75 @@
 // Oberfläche aus src/frontend-witzig. Läuft auf Port 3001,
 // damit beide Server gleichzeitig laufen können.
 // Dazu: Anmeldung per Cookie und dauerhafter Speicher (daten/fortschritt.json).
+//
+// Die eigentliche Lernlogik (Karten, Tests, Statistik …) steckt in konto.js –
+// dieselbe Datei benutzt auch die GitHub-Pages-Version im Browser.
 import express from "express";
 import cookieParser from "cookie-parser";
+import fs from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
-import { woerter, NIVEAUS, THEMEN as GRUNDTHEMEN } from "./woerter.js";
-import { woerterExtra } from "./woerter-extra.js";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { hole, holeOderLegeAn, sichern, ORDNER } from "./speicher.js";
+import * as konto from "./konto.js";
 
-// Themen aus woerter.js plus die nur für server2 (z. B. Begrüßungen, Verabschiedungen)
-const THEMEN = [...new Set([...GRUNDTHEMEN, ...Object.keys(woerterExtra)])];
-import { hole, holeOderLegeAn, sichern } from "./speicher.js";
-import { bewerte, aktualisiereBox, waehleTestwoerter, fragetyp, baueFrage, erwarteteAntwort } from "./lernlogik.js";
-
+const { NIVEAUS, THEMEN } = konto;
 const app = express();
 const PORT = process.env.PORT ?? 3001; // z. B. PORT=3002 für einen zweiten Testserver
-const PRO_RUNDE = 3; // so viele Karten pro Klick auf „¡Vamos!“
 const COOKIE = "benutzer";
-const COOKIE_OPTIONEN = { httpOnly: true, sameSite: "strict", path: "/" };
+const COOKIE_OPTIONEN = { httpOnly: true, sameSite: "strict", path: "/", signed: true };
 const DREISSIG_TAGE = 30 * 24 * 60 * 60 * 1000;
-const FRAGEN_PRO_TEST = 8;
-const TESTS_MERKEN = 20; // ältere Tests werden gelöscht, damit die Datei nicht endlos wächst
 
-// Mischt eine Liste zufällig (Fisher-Yates), ohne das Original zu verändern
-function mischen(liste) {
-  const kopie = [...liste];
-  for (let i = kopie.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
+// Gäste heißen „Gast abc123…“ (Name kommt aus dem Browser) und brauchen keine PIN.
+// Wer sich mit Namen anmeldet, schützt sein Profil mit einer PIN (4–8 Ziffern).
+const GAST_MUSTER = /^Gast [a-z0-9]{6,24}$/;
+const PIN_MUSTER = /^\d{4,8}$/;
+const MAX_FEHLVERSUCHE = 5;
+const SPERRE_MS = 10 * 60 * 1000;
+
+// --- Geheimnis zum Signieren der Cookies ---
+// Ohne Signatur könnte jeder sein Cookie einfach auf „carl“ setzen.
+// Aus SITZUNGS_GEHEIMNIS oder einmalig erzeugt und im Datenordner gespeichert,
+// damit Anmeldungen einen Neustart überstehen.
+function sitzungsGeheimnis() {
+  if (process.env.SITZUNGS_GEHEIMNIS) return process.env.SITZUNGS_GEHEIMNIS;
+  const datei = path.join(ORDNER, "sitzungs-geheimnis.txt");
+  try {
+    return fs.readFileSync(datei, "utf8").trim();
+  } catch {
+    const neu = randomBytes(32).toString("hex");
+    fs.mkdirSync(ORDNER, { recursive: true });
+    fs.writeFileSync(datei, neu, { mode: 0o600 });
+    return neu;
   }
-  return kopie;
+}
+
+// --- PIN: nie im Klartext speichern ---
+function pinHash(pin) {
+  const salz = randomBytes(16).toString("hex");
+  return `${salz}:${scryptSync(pin, salz, 32).toString("hex")}`;
+}
+function pinPasst(pin, gespeichert) {
+  const [salz, hash] = String(gespeichert).split(":");
+  if (!salz || !hash) return false;
+  const soll = Buffer.from(hash, "hex");
+  const ist = scryptSync(pin, salz, soll.length);
+  return soll.length === ist.length && timingSafeEqual(soll, ist);
+}
+
+// Fehlversuche pro Profil: nach 5 falschen PINs 10 Minuten Pause (gegen Durchprobieren)
+const fehlversuche = new Map(); // id → { anzahl, gesperrtBis }
+function gesperrt(id) {
+  const eintrag = fehlversuche.get(id);
+  return eintrag?.gesperrtBis > Date.now();
+}
+function merkeFehlversuch(id) {
+  const eintrag = fehlversuche.get(id) ?? { anzahl: 0, gesperrtBis: 0 };
+  eintrag.anzahl++;
+  if (eintrag.anzahl >= MAX_FEHLVERSUCHE) {
+    eintrag.anzahl = 0;
+    eintrag.gesperrtBis = Date.now() + SPERRE_MS;
+  }
+  fehlversuche.set(id, eintrag);
 }
 
 // Aus einem Namen eine ID machen: Kleinbuchstaben, nur Buchstaben, Ziffern und -
@@ -46,20 +86,27 @@ function idAus(text) {
 }
 const ID_MUSTER = /^[a-z0-9-]{1,40}$/;
 
-// Was der Browser über den Benutzer erfährt (ohne die ganze Wörterliste)
-function profil(benutzer) {
-  return { id: benutzer.id, name: benutzer.name, niveau: benutzer.niveau, anzahlWoerter: benutzer.woerter.length };
+// Ergebnis aus konto.js senden; nur bei Erfolg speichern
+async function sende(res, { status, inhalt }) {
+  if (status < 400) await sichern();
+  res.status(status).json(inhalt);
 }
 
-app.use(express.json());
-app.use(cookieParser());
+// JSON-Körper: normal höchstens 100 KB, nur der Import darf größer sein
+const jsonKlein = express.json();
+const jsonGross = express.json({ limit: "5mb" });
+app.use((req, res, next) => (req.path === "/api/import" ? jsonGross : jsonKlein)(req, res, next));
+app.use(cookieParser(sitzungsGeheimnis()));
 
 const frontendOrdner = path.join(import.meta.dirname, "..", "frontend-witzig");
 app.use(express.static(frontendOrdner));
+// Die Antwort-Prüfung (Akzente, Artikel …) teilt sich die Seite „Übungen“ mit dem Server.
+// Auf GitHub Pages liegt die Datei am selben Pfad.
+app.get("/backend/lernlogik.js", (req, res) => res.sendFile(path.join(import.meta.dirname, "lernlogik.js")));
 
-// --- Middleware: nur weiter, wenn das Cookie zu einem gespeicherten Benutzer gehört ---
+// --- Middleware: nur weiter, wenn das signierte Cookie zu einem gespeicherten Benutzer gehört ---
 function angemeldet(req, res, next) {
-  const id = req.cookies?.[COOKIE];
+  const id = req.signedCookies?.[COOKIE];
   const benutzer = typeof id === "string" && ID_MUSTER.test(id) ? hole(id) : undefined;
   if (!benutzer) return res.status(401).json({ fehler: "Bitte zuerst anmelden." });
   req.benutzer = benutzer;
@@ -70,13 +117,14 @@ app.get("/api/gesundheit", (req, res) => {
   res.json({ status: "ok", zeit: new Date().toISOString() });
 });
 
+// pinNoetig: auf GitHub Pages (nur dieser Browser) gibt es keine PIN
 app.get("/api/themen", (req, res) => {
-  res.json({ niveaus: NIVEAUS, themen: THEMEN });
+  res.json({ niveaus: NIVEAUS, themen: THEMEN, pinNoetig: true });
 });
 
 // --- Anmelden, Abmelden, Wer bin ich? ---
 app.post("/api/login", async (req, res) => {
-  const { name, niveau } = req.body ?? {};
+  const { name, niveau, pin, gast = false } = req.body ?? {};
   if (typeof name !== "string" || !name.trim() || name.trim().length > 40) {
     return res.status(400).json({ fehler: "Bitte einen Namen mit 1 bis 40 Zeichen angeben." });
   }
@@ -86,12 +134,35 @@ app.post("/api/login", async (req, res) => {
   const id = idAus(name);
   if (!id) return res.status(400).json({ fehler: "Der Name braucht mindestens einen Buchstaben oder eine Ziffer." });
 
+  if (gast === true) {
+    if (!GAST_MUSTER.test(name.trim())) return res.status(400).json({ fehler: "Ungültiger Gastname." });
+  } else {
+    if (id === "gast" || id.startsWith("gast-")) { // „Gastón“ ist erlaubt
+      return res.status(400).json({ fehler: "Namen, die mit „Gast“ anfangen, sind für Gäste reserviert." });
+    }
+    if (typeof pin !== "string" || !PIN_MUSTER.test(pin)) {
+      return res.status(400).json({ fehler: "Bitte eine PIN mit 4 bis 8 Ziffern angeben." });
+    }
+    if (gesperrt(id)) {
+      return res.status(429).json({ fehler: "Zu viele falsche PINs. Bitte in 10 Minuten nochmal versuchen." });
+    }
+    const vorhanden = hole(id);
+    if (vorhanden?.pin && !pinPasst(pin, vorhanden.pin)) {
+      merkeFehlversuch(id);
+      return res.status(401).json({ fehler: "Name oder PIN stimmt nicht." });
+    }
+    fehlversuche.delete(id);
+  }
+
   const benutzer = holeOderLegeAn(id, name.trim());
+  // Neues Profil oder altes Profil aus der Zeit vor den PINs: PIN jetzt festlegen
+  const pinNeu = gast !== true && !benutzer.pin;
+  if (pinNeu) benutzer.pin = pinHash(pin);
   benutzer.niveau = niveau; // bei jeder Anmeldung kann man das Niveau neu wählen
   await sichern();
 
   res.cookie(COOKIE, id, { ...COOKIE_OPTIONEN, maxAge: DREISSIG_TAGE });
-  res.json(profil(benutzer));
+  res.json({ ...konto.profil(benutzer), pinNeu });
 });
 
 app.post("/api/logout", (req, res) => {
@@ -100,141 +171,68 @@ app.post("/api/logout", (req, res) => {
 });
 
 app.get("/api/ich", angemeldet, (req, res) => {
-  res.json(profil(req.benutzer));
+  res.json(konto.profil(req.benutzer));
 });
 
-// Prüft Niveau und Thema; gibt eine Fehlermeldung zurück oder null, wenn alles passt
-function pruefeAuswahl(niveau, thema) {
-  if (!niveau || !thema) return "Bitte 'niveau' und 'thema' angeben.";
-  if (!NIVEAUS.includes(niveau)) return `Unbekanntes Niveau. Erlaubt: ${NIVEAUS.join(", ")}`;
-  if (!THEMEN.includes(thema)) return `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}`;
-  return null;
-}
+// Einstellungen ändern: { niveau?, tagesziel? }
+app.patch("/api/ich", angemeldet, async (req, res) => {
+  await sende(res, konto.einstellungen(req.benutzer, req.body));
+});
 
-// Alle Wörter für Thema+Niveau: feste aus woerter.js + zusätzliche
-function alleWoerter(niveau, thema) {
-  return [...(woerter[thema]?.[niveau] ?? []), ...(woerterExtra[thema]?.[niveau] ?? [])];
-}
-
-// --- Neue Wörter: nur angemeldet, Niveau kommt aus dem Profil ---
+// --- Lernkarten ---
+// Neue Wörter: { thema, anzahl?, ausser? } – das Niveau kommt aus dem Profil
 app.post("/api/woerter", angemeldet, async (req, res) => {
-  const benutzer = req.benutzer;
-  const { thema } = req.body ?? {};
-  const niveau = benutzer.niveau;
-  const fehler = pruefeAuswahl(niveau, thema);
-  if (fehler) return res.status(400).json({ fehler });
+  await sende(res, konto.neueWoerter(req.benutzer, req.body));
+});
 
-  // Zuerst Wörter, die der Benutzer noch nicht hat; reicht das nicht, bekannte dazu.
-  // Wiedererkannt wird ein Wort an Thema + Spanisch. Die ID selbst ist zufällig,
-  // sonst stünde die Lösung schon in der ID (z. B. „schule-la-mesa“).
-  const schluessel = (wort) => `${wort.thema}|${wort.spanisch}`;
-  const bekannt = new Map(benutzer.woerter.map((eintrag) => [schluessel(eintrag), eintrag]));
-  const kandidaten = alleWoerter(niveau, thema).map((wort) => ({ ...wort, thema }));
-  const unbekannt = mischen(kandidaten.filter((wort) => !bekannt.has(schluessel(wort))));
-  const wiederholen = mischen(kandidaten.filter((wort) => bekannt.has(schluessel(wort))));
-  const auswahl = [...unbekannt, ...wiederholen].slice(0, PRO_RUNDE);
-
-  // Beim Benutzer speichern: neue Wörter mit Box 0, Zählern und Zeitpunkt
-  const jetzt = new Date().toISOString();
-  for (const wort of auswahl) {
-    const eintrag = bekannt.get(schluessel(wort));
-    if (eintrag) {
-      eintrag.gezeigt++;
-      eintrag.zuletzt = jetzt;
-      wort.id = eintrag.id;
-    } else {
-      wort.id = randomUUID();
-      benutzer.woerter.push({
-        id: wort.id,
-        spanisch: wort.spanisch,
-        deutsch: wort.deutsch,
-        thema,
-        niveau,
-        box: 0,
-        gezeigt: 1,
-        richtig: 0,
-        falsch: 0,
-        hinzugefuegt: jetzt,
-        zuletzt: jetzt,
-      });
-    }
-  }
-  await sichern();
-  res.json(auswahl);
+// „Gewusst“ / „Nochmal“: { bewertung }
+app.post("/api/wort/:wortId/bewertung", angemeldet, async (req, res) => {
+  await sende(res, konto.karteBewerten(req.benutzer, req.params.wortId, req.body));
 });
 
 // --- Vokabeltest mit Leitner-Boxen ---
-// Neuer Test: Wörter auswählen, Test beim Benutzer speichern, Fragen OHNE Lösungen schicken
+// { thema } oder { faellig: true }
 app.post("/api/test/start", angemeldet, async (req, res) => {
-  const benutzer = req.benutzer;
-  const { thema } = req.body ?? {};
-  if (!THEMEN.includes(thema)) return res.status(400).json({ fehler: `Unbekanntes Thema. Erlaubt: ${THEMEN.join(", ")}` });
-
-  const auswahl = waehleTestwoerter(benutzer.woerter, thema, FRAGEN_PRO_TEST);
-  if (auswahl.length === 0) {
-    return res.status(400).json({
-      fehler: `Zum Thema „${thema}“ hast du noch keine Wörter gesammelt (oder alle sind schon gelernt). Drück erst ein paarmal auf ¡Vamos!`,
-    });
-  }
-
-  const test = {
-    id: randomUUID(),
-    thema,
-    gestartet: new Date().toISOString(),
-    fragen: auswahl.map((wort) => ({ wortId: wort.id, typ: fragetyp(wort) })), // Typ merken: gilt für den ganzen Test
-    antworten: [],
-  };
-  benutzer.tests = [...(benutzer.tests ?? []), test].slice(-TESTS_MERKEN);
-  await sichern();
-
-  const fragen = test.fragen.map(({ wortId, typ }) => baueFrage(typ, auswahl.find((wort) => wort.id === wortId)));
-  res.status(201).json({ testId: test.id, thema, fragen });
+  await sende(res, konto.testStarten(req.benutzer, req.body));
 });
 
-// Antwort auf eine Frage: bewerten, Box anpassen, Ergebnis zurück
 app.post("/api/test/:testId/antwort", angemeldet, async (req, res) => {
-  const benutzer = req.benutzer;
-  const test = (benutzer.tests ?? []).find((eintrag) => eintrag.id === req.params.testId); // nur eigene Tests
-  if (!test) return res.status(404).json({ fehler: "Diesen Test gibt es nicht." });
-
-  const { wortId, antwort } = req.body ?? {};
-  const frage = test.fragen.find((eintrag) => eintrag.wortId === wortId);
-  if (!frage) return res.status(400).json({ fehler: "Diese Frage gehört nicht zu diesem Test." });
-  if (typeof antwort !== "string" || antwort.length > 200) {
-    return res.status(400).json({ fehler: "Bitte eine Antwort mit höchstens 200 Zeichen schicken." });
-  }
-  if (test.antworten.some((eintrag) => eintrag.wortId === wortId)) {
-    return res.status(409).json({ fehler: "Diese Frage hast du schon beantwortet." });
-  }
-  const wort = benutzer.woerter.find((eintrag) => eintrag.id === wortId);
-  if (!wort) return res.status(404).json({ fehler: "Das Wort gibt es nicht mehr." });
-
-  const { ergebnis, hinweis } = bewerte(erwarteteAntwort(frage.typ, wort), antwort);
-  const alteBox = wort.box;
-  aktualisiereBox(wort, ergebnis);
-  test.antworten.push({ wortId, antwort, ergebnis, zeit: wort.geuebt });
-  await sichern();
-
-  res.json({
-    ergebnis,
-    hinweis,
-    loesung: frage.typ === "erkennen" ? wort.deutsch : wort.spanisch,
-    spanisch: wort.spanisch,
-    alteBox,
-    box: wort.box,
-    beantwortet: test.antworten.length,
-    richtig: test.antworten.filter((eintrag) => eintrag.ergebnis === "richtig").length,
-    gesamt: test.fragen.length,
-    fertig: test.antworten.length === test.fragen.length,
-  });
+  await sende(res, konto.testAntwort(req.benutzer, req.params.testId, req.body));
 });
 
-// Für die Seite „Übungen“: ALLE Wörter zu Thema+Niveau, z. B. /api/uebung?niveau=A1&thema=Schule
+// „Ich hatte recht“: { wortId }
+app.post("/api/test/:testId/korrektur", angemeldet, async (req, res) => {
+  await sende(res, konto.testKorrektur(req.benutzer, req.params.testId, req.body));
+});
+
+// --- Seite „Übungen“ ---
+// ALLE Wörter zu Thema+Niveau, z. B. /api/uebung?niveau=A1&thema=Schule (ohne Anmeldung)
 app.get("/api/uebung", (req, res) => {
   const { niveau, thema } = req.query;
-  const fehler = pruefeAuswahl(niveau, thema);
+  const fehler = konto.pruefeAuswahl(niveau, thema);
   if (fehler) return res.status(400).json({ fehler });
-  res.json(alleWoerter(niveau, thema));
+  res.json(konto.alleWoerter(niveau, thema));
+});
+
+// Ergebnis einer Übungsfrage in die Leitner-Boxen übernehmen
+app.post("/api/uebung/ergebnis", angemeldet, async (req, res) => {
+  await sende(res, konto.uebungErgebnis(req.benutzer, req.body));
+});
+
+// --- Statistik, Export, Import ---
+app.get("/api/statistik", angemeldet, (req, res) => {
+  const { status, inhalt } = konto.statistik(req.benutzer);
+  res.status(status).json(inhalt);
+});
+
+app.get("/api/export", angemeldet, (req, res) => {
+  const { status, inhalt } = konto.exportiere(req.benutzer);
+  res.attachment(`vamos-fortschritt-${req.benutzer.id}.json`);
+  res.status(status).json(inhalt);
+});
+
+app.post("/api/import", angemeldet, async (req, res) => {
+  await sende(res, konto.importiere(req.benutzer, req.body));
 });
 
 // --- Zentrale Fehlerbehandlung: immer JSON { "fehler": "…" } ---
@@ -261,7 +259,7 @@ app.use((err, req, res, next) => {
 });
 
 const server = app.listen(PORT, () => {
-  console.log(`¡Olé! Witziger Server läuft auf http://localhost:${PORT}`);
+  console.log(`¡Olé! Witziger Server läuft auf http://localhost:${server.address().port}`);
 });
 
 // Sauber beenden (z. B. bei „docker stop“ oder im Kubernetes-Pod): keine neuen

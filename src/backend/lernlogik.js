@@ -4,9 +4,33 @@
 // Leitner-System (unser Karteikasten mit 6 Fächern):
 //   Box 0 bis 5 · richtig → eine Box weiter · falsch → eine Box zurück · Box 5 = gelernt
 //   „fast“ (z. B. nur der Artikel fehlt) lässt das Wort in seiner Box.
+//
+// Wiederholungstermine: Jede Box hat einen Abstand in Tagen (ABSTAND_TAGE).
+// Ein Wort ist „fällig“, wenn seit dem letzten Üben mindestens so viele Tage
+// vergangen sind. Auch gelernte Wörter (Box 5) kommen nach 30 Tagen wieder dran.
 
 export const MIN_BOX = 0;
-export const MAX_BOX = 5; // gelernt: kommt in keinen Test mehr
+export const MAX_BOX = 5; // gelernt: kommt erst nach 30 Tagen wieder
+export const ABSTAND_TAGE = [0, 1, 2, 4, 7, 30]; // Box 0 sofort, Box 1 nach 1 Tag, …
+const TAG_MS = 24 * 60 * 60 * 1000;
+const KARTEN_HOECHSTE_BOX = 2; // „Gewusst“ auf der Karte bringt ein Wort höchstens bis Box 2
+
+// Kalendertag in Ortszeit als „2026-12-14“ (für Tagesziel und Serie)
+export function tagVon(datum = new Date()) {
+  const d = new Date(datum);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Wann ist das Wort wieder dran? Nie geübt: sofort (Datum 0).
+export function faelligAm(wort) {
+  if (!wort.geuebt) return new Date(0);
+  const box = Number.isInteger(wort.box) ? wort.box : MIN_BOX;
+  return new Date(new Date(wort.geuebt).getTime() + ABSTAND_TAGE[box] * TAG_MS);
+}
+
+export function istFaellig(wort, jetzt = new Date()) {
+  return faelligAm(wort) <= jetzt;
+}
 
 // Artikel, die am Anfang einer Antwort stehen dürfen (Spanisch und Deutsch)
 const ARTIKEL = ["el", "la", "los", "las", "un", "una", "unos", "unas", "der", "die", "das", "ein", "eine"];
@@ -91,20 +115,47 @@ export function aktualisiereBox(wort, ergebnis, jetzt = new Date()) {
   return wort;
 }
 
+// --- Selbstbewertung auf der Lernkarte („Gewusst“ / „Nochmal“) ---
+// Schwächer als eine getippte Antwort: „Gewusst“ hebt ein Wort höchstens bis Box 2,
+// alles darüber muss man im Test beweisen. „Nochmal“ geht eine Box zurück.
+export function bewerteKarte(wort, bewertung, jetzt = new Date()) {
+  const box = Number.isInteger(wort.box) ? wort.box : MIN_BOX;
+  if (bewertung === "gewusst") {
+    wort.box = box < KARTEN_HOECHSTE_BOX ? box + 1 : box;
+    wort.richtig = (wort.richtig ?? 0) + 1;
+    wort.letztesErgebnis = "richtig";
+  } else if (bewertung === "nochmal") {
+    wort.box = Math.max(box - 1, MIN_BOX);
+    wort.falsch = (wort.falsch ?? 0) + 1;
+    wort.letztesErgebnis = "falsch";
+  } else {
+    throw new Error(`bewerteKarte: unbekannte Bewertung „${bewertung}“`);
+  }
+  wort.geuebt = jetzt.toISOString();
+  return wort;
+}
+
 // --- Wörter für einen Test auswählen ---
-// 1. zuletzt falsch beantwortete Wörter  2. niedrige Boxen  3. lange nicht geübte
-// Wörter aus Box 5 sind gelernt und kommen nicht mehr dran.
-export function waehleTestwoerter(woerter, thema, anzahl) {
+// thema: ein Thema oder null für alle Themen.
+// Zuerst die fälligen Wörter: 1. zuletzt falsch  2. niedrige Box  3. lange nicht geübt.
+// nurFaellig = false: reichen die fälligen nicht, kommen die als Nächstes fälligen
+// dazu (aber keine gelernten aus Box 5, die erst in 30 Tagen dran sind).
+export function waehleTestwoerter(woerter, thema, anzahl, { nurFaellig = false, jetzt = new Date() } = {}) {
   const zuletztFalsch = (wort) => (wort.letztesErgebnis === "falsch" ? 0 : 1);
-  return woerter
-    .filter((wort) => wort.thema === thema && (wort.box ?? MIN_BOX) < MAX_BOX)
+  const passend = woerter.filter((wort) => thema === null || wort.thema === thema);
+  const faellig = passend
+    .filter((wort) => istFaellig(wort, jetzt))
     .toSorted(
       (a, b) =>
         zuletztFalsch(a) - zuletztFalsch(b) ||
         (a.box ?? MIN_BOX) - (b.box ?? MIN_BOX) ||
         (a.geuebt ?? "").localeCompare(b.geuebt ?? ""), // nie geübt ("") kommt zuerst
-    )
-    .slice(0, anzahl);
+    );
+  if (nurFaellig || faellig.length >= anzahl) return faellig.slice(0, anzahl);
+  const bald = passend
+    .filter((wort) => !istFaellig(wort, jetzt) && (wort.box ?? MIN_BOX) < MAX_BOX)
+    .toSorted((a, b) => faelligAm(a) - faelligAm(b));
+  return [...faellig, ...bald].slice(0, anzahl);
 }
 
 // --- Fragetypen ---

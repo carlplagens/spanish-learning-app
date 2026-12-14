@@ -4,9 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>¡Vamos! – Spanisch, aber lustig</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <meta name="theme-color" content="#c60b1e">
   <link rel="manifest" href="manifest.webmanifest">
@@ -16,12 +14,15 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="¡Vamos!">
   <script src="pwa.js" defer></script>
+  <!-- Ab dem zweiten Besuch: kleiner Kopf, damit die Karten schneller sichtbar sind (vor dem Zeichnen setzen) -->
+  <script>try { if (localStorage.getItem("vamos-besucht")) document.documentElement.classList.add("kompakt"); } catch {}</script>
 </head>
 <body>
   <nav class="navi" aria-label="Seiten">
     <a href="./" aria-current="page">Karten üben</a>
     <a href="woerter.html">Wortlisten</a>
     <a href="uebungen.html">Übungen</a>
+    <a href="statistik.html">Statistik</a>
   </nav>
 
   <header class="kopf">
@@ -50,8 +51,14 @@
         <input id="name" class="name-feld" type="text" maxlength="40" autocomplete="nickname" placeholder="z. B. Carl" aria-label="Dein Name" required>
       </fieldset>
 
+      <fieldset id="pin-feld">
+        <legend><span class="nr">2</span> Deine PIN</legend>
+        <input id="pin" class="name-feld" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="current-password" placeholder="4 bis 8 Ziffern" aria-describedby="pin-hilfe" required>
+        <p id="pin-hilfe" class="frage-tipp">Neu hier? Dann legst du die PIN jetzt fest. Sie schützt deinen Fortschritt vor Namensvettern.</p>
+      </fieldset>
+
       <fieldset>
-        <legend><span class="nr">2</span> Wie gut bist du?</legend>
+        <legend><span class="nr">3</span> Wie gut bist du?</legend>
         <div id="niveaus" class="chips"></div>
       </fieldset>
 
@@ -66,21 +73,36 @@
       <div class="begruessung">
         <p>
           ¡Hola<span id="begruessung-name-teil">, <strong id="begruessung-name"></strong></span>! 👋
-          <small>Niveau <span id="begruessung-niveau"></span> · <span id="begruessung-woerter"></span> Wörter gesammelt</small>
+          <small>
+            <button type="button" id="niveau-zeigen" class="textknopf" aria-expanded="false" aria-controls="niveau-feld" title="Niveau ändern">Niveau <span id="begruessung-niveau"></span> ✎</button>
+            · <span id="begruessung-woerter"></span> Wörter gesammelt<span id="begruessung-serie"></span>
+          </small>
         </p>
         <!-- Gast: „Mit Namen anmelden“; angemeldet: „Abmelden“ (zurück zum Gast) -->
         <button type="button" id="mit-namen" class="los klein zweit" hidden>👤 Mit Namen anmelden</button>
         <button type="button" id="abmelden" class="los klein zweit" hidden>Abmelden</button>
       </div>
 
+      <!-- Heute: Tagesziel und fällige Wörter -->
+      <section class="heute" aria-label="Heute">
+        <div class="heute-ziel">
+          <p><strong>🎯 Tagesziel:</strong> <span id="ziel-text"></span></p>
+          <div class="balken"><div id="ziel-balken" class="fuellung"></div></div>
+        </div>
+        <div class="heute-faellig">
+          <p id="faellig-text"></p>
+          <button type="button" id="faellig-start" class="los klein" hidden>📅 Jetzt wiederholen</button>
+        </div>
+      </section>
+
       <form id="formular" class="formular">
-        <fieldset>
-          <legend><span class="nr">1</span> Wie gut bist du?</legend>
+        <fieldset id="niveau-feld" hidden>
+          <legend>Wie gut bist du?</legend>
           <div id="niveau-wahl" class="chips"></div>
         </fieldset>
 
         <fieldset>
-          <legend><span class="nr">2</span> Worüber willst du reden?</legend>
+          <legend><span class="nr">1</span> Worüber willst du reden?</legend>
           <div id="themen" class="chips"></div>
         </fieldset>
 
@@ -90,13 +112,25 @@
         </div>
       </form>
 
-      <!-- Bonus: Sprechtempo für den 🔊-Knopf -->
-      <label class="tempo">
-        <span>🐢 Sprechtempo</span>
-        <input id="tempo" type="range" min="0.5" max="1.2" step="0.05" value="0.85">
-        <span aria-hidden="true">🐇</span>
-        <output id="tempo-wert" for="tempo">0,85×</output>
-      </label>
+      <!-- Seltener gebraucht: eingeklappt -->
+      <details class="einstellungen">
+        <summary>⚙️ Einstellungen</summary>
+        <label class="tempo">
+          <span>🐢 Sprechtempo</span>
+          <input id="tempo" type="range" min="0.5" max="1.2" step="0.05" value="0.85">
+          <span aria-hidden="true">🐇</span>
+          <output id="tempo-wert" for="tempo">0,85×</output>
+        </label>
+        <fieldset>
+          <legend>Karten pro Runde</legend>
+          <div id="anzahl-wahl" class="chips"></div>
+        </fieldset>
+        <label class="zahl-feld">
+          <span>🎯 Tagesziel</span>
+          <input id="tagesziel" type="number" min="1" max="200" step="1" inputmode="numeric">
+          <span>Übungen pro Tag</span>
+        </label>
+      </details>
     </div>
 
     <!-- Lade- und Fehlermeldungen -->
@@ -120,7 +154,10 @@
           <strong id="test-urteil"></strong>
           <p id="test-hinweis"></p>
           <p id="test-box" class="rueck-beispiel"></p>
-          <button type="button" id="test-weiter" class="los klein">Weiter <span aria-hidden="true">→</span></button>
+          <div class="ergebnis-knoepfe">
+            <button type="button" id="test-weiter" class="los klein">Weiter <span aria-hidden="true">→</span></button>
+            <button type="button" id="test-korrektur" class="los klein zweit" hidden>🙋 Ich hatte recht</button>
+          </div>
         </div>
       </div>
 
@@ -144,6 +181,10 @@
 
       <ul id="karten" class="karten"></ul>
 
+      <div id="mehr-bereich" class="mehr-karten" hidden>
+        <button type="button" id="mehr" class="los klein zweit">➕ Mehr Karten</button>
+      </div>
+
       <p id="leer" class="leer">
         <span class="leer-emoji" aria-hidden="true">🌵</span>
         Hier ist es noch so leer wie Madrid im August.<br>
@@ -153,7 +194,9 @@
   </main>
 
   <footer class="fuss">
-    Hecho con ❤️ y demasiado café <span class="nur-tastatur">· Tipp: <kbd>Leertaste</kbd> dreht eine Karte um</span><br>
+    Hecho con ❤️ y demasiado café
+    <span class="nur-tastatur">· Tasten: <kbd>Leertaste</kbd> umdrehen · <kbd>→</kbd> gewusst · <kbd>←</kbd> nochmal</span>
+    <span class="nur-touch">· Karte nach rechts wischen = gewusst, nach links = nochmal</span><br>
     <a href="impressum.html">Impressum</a>
   </footer>
 

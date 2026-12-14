@@ -1,24 +1,10 @@
+// Startseite „Karten üben“: Lernkarten, Tagesziel, fällige Wörter und Vokabeltest.
 import { vorlesen, gemerktesTempo, tempoSpeicher } from "./sprache.js";
-// Witzige Sprüche für Niveaus und Themen
-const NIVEAU_SPRUECHE = {
-  A1: "Hola-Anfänger",
-  A2: "Tapas-Tourist",
-  B1: "Siesta-Profi",
-  B2: "Flamenco-Fan",
-  C1: "Fast Einheimisch",
-  C2: "Más español que la paella",
-};
-
-const THEMEN_EMOJIS = {
-  Restaurant: "🥘",
-  Schule: "🎒",
-  Arbeit: "💼",
-  Freizeit: "🏖️",
-  "Auf dem Klo": "🧻",
-  Einkaufen: "🛍️",
-  Begrüßungen: "👋",
-  Verabschiedungen: "🚪",
-};
+import { bewerte as bewerteAntwort, erwarteteAntwort } from "./backend/lernlogik.js";
+import {
+  NIVEAU_SPRUECHE, LOB, themaMitEmoji, zufall, element, knopfMit, baueChips, waehleChip,
+  gemerkt, merke, api, fehlerAus, fehlerText, zeigeMeldung, gastName, alsGast, holeProfil, konfetti,
+} from "./gemeinsam.js";
 
 const LADE_SPRUECHE = [
   "Paella wird umgerührt …",
@@ -27,96 +13,63 @@ const LADE_SPRUECHE = [
   "Kurze Siesta, gleich geht's weiter …",
   "Fragt die Oma in Sevilla …",
 ];
+const ANZAHLEN = [3, 5, 10];
 
-const LOB = ["¡Olé!", "¡Increíble!", "¡Qué crack!", "¡Fenomenal!", "¡Toma ya!"];
+const $ = (id) => document.getElementById(id);
+const formular = $("formular");
+const knopf = $("knopf");
+const karten = $("karten");
+const meldung = $("meldung");
+const leer = $("leer");
+const anmeldung = $("anmeldung");
+const lernbereich = $("lernbereich");
+const lernkarten = $("lernkarten");
+const testBereich = $("test");
 
-const formular = document.getElementById("formular");
-const knopf = document.getElementById("knopf");
-const karten = document.getElementById("karten");
-const meldung = document.getElementById("meldung");
-const leer = document.getElementById("leer");
-const anmeldung = document.getElementById("anmeldung");
-const lernbereich = document.getElementById("lernbereich");
-const lernkarten = document.getElementById("lernkarten");
-const testBereich = document.getElementById("test");
+const zeigeFehler = (text, nochmal) => zeigeMeldung(meldung, text, { art: "fehler", nochmal });
+const leereMeldung = () => zeigeMeldung(meldung, "");
 
-const zufall = (liste) => liste[Math.floor(Math.random() * liste.length)];
+// Ab dem zweiten Besuch ist der Kopf klein (siehe Skript im <head>)
+merke("vamos-besucht", "1");
 
 // --- Server-Status ---
 async function pruefeServer() {
-  const anzeige = document.getElementById("status");
+  const anzeige = $("status");
   try {
     await fetch("/api/gesundheit");
     anzeige.textContent = "Server ist wach und motiviert";
-    anzeige.classList.add("ok");
+    anzeige.className = "status ok";
   } catch {
     anzeige.textContent = "Server macht Siesta (nicht erreichbar)";
-    anzeige.classList.add("aus");
+    anzeige.className = "status aus";
   }
 }
 
-// --- Niveaus und Themen als anklickbare Chips ---
+// --- Niveaus, Themen und Anzahl als Chips ---
 async function ladeAuswahl() {
   try {
-    const antwort = await fetch("/api/themen");
-    const daten = await antwort.json();
-    baueChips("niveaus", "niveau", daten.niveaus, (n) => [n, NIVEAU_SPRUECHE[n] ?? ""]);
-    baueChips("niveau-wahl", "niveau", daten.niveaus, (n) => [n, NIVEAU_SPRUECHE[n] ?? ""]);
-    waehleChip("niveau-wahl", profil?.niveau); // falls das Profil schneller da war
-    baueChips("themen", "thema", daten.themen, (t) => [`${THEMEN_EMOJIS[t] ?? "✨"} ${t}`, ""]);
-  } catch {
-    zeigeFehler("¡Ay, caramba! Die Themen sind beim Stierlauf verloren gegangen.");
+    const { ok, status, daten } = await api("GET", "/api/themen");
+    if (!ok) throw fehlerAus({ status, daten });
+    const niveaus = daten.niveaus.map((n) => [n, n, NIVEAU_SPRUECHE[n] ?? ""]);
+    baueChips($("niveaus"), "niveau", niveaus, profil?.niveau);
+    baueChips($("niveau-wahl"), "niveau", niveaus, profil?.niveau);
+    baueChips($("themen"), "thema", daten.themen.map((t) => [t, themaMitEmoji(t), ""]), gemerkt("vamos-thema") ?? undefined);
+    // Auf GitHub Pages bleibt alles in diesem Browser: dort gibt es keine PIN
+    if (daten.pinNoetig === false) {
+      $("pin-feld").hidden = true;
+      $("pin").disabled = true;
+    }
+  } catch (fehler) {
+    zeigeFehler(fehler instanceof TypeError ? "Die Themen sind nicht angekommen. Keine Verbindung zum Server." : fehlerText(fehler), ladeAuswahl);
   }
 }
+baueChips($("anzahl-wahl"), "anzahl", ANZAHLEN.map((n) => [n, `${n} Karten`, ""]), gemerkt("vamos-anzahl", "3"));
+$("anzahl-wahl").addEventListener("change", (event) => merke("vamos-anzahl", event.target.value));
+$("themen").addEventListener("change", (event) => merke("vamos-thema", event.target.value));
+const gewaehlteAnzahl = () => Number($("anzahl-wahl").querySelector("input:checked")?.value) || 3;
 
-// Radio-Buttons, die wie Chips aussehen: so funktioniert auch die Tastatur.
-function baueChips(containerId, name, werte, beschriftung) {
-  const container = document.getElementById(containerId);
-  werte.forEach((wert, i) => {
-    const [titel, untertitel] = beschriftung(wert);
-    const label = document.createElement("label");
-    label.className = "chip";
-
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = name;
-    radio.value = wert;
-    radio.checked = i === 0;
-
-    const text = document.createElement("span");
-    text.className = "chip-titel";
-    text.textContent = titel;
-    label.append(radio, text);
-
-    if (untertitel) {
-      const klein = document.createElement("small");
-      klein.textContent = untertitel;
-      label.append(klein);
-    }
-    container.append(label);
-  });
-}
-
-// --- Anmeldung ist freiwillig ---
-// Ohne Namen lernt man als Gast. Der Gast bekommt einen zufälligen Namen, der
-// auf diesem Gerät gespeichert bleibt – so bleibt auch sein Fortschritt erhalten.
-// Wer will, meldet sich mit Namen an (z. B. wenn mehrere ein Gerät teilen).
-const GAST_SCHLUESSEL = "vamos-gast";
-let gastNameFluechtig; // falls localStorage gesperrt ist (privates Fenster)
-function gastName() {
-  try {
-    let name = localStorage.getItem(GAST_SCHLUESSEL);
-    if (!name) {
-      name = `Gast ${Math.random().toString(36).slice(2, 8)}`;
-      localStorage.setItem(GAST_SCHLUESSEL, name);
-    }
-    return name;
-  } catch {
-    return (gastNameFluechtig ??= `Gast ${Math.random().toString(36).slice(2, 8)}`);
-  }
-}
-
-let profil = null; // das aktuelle Profil (Gast oder mit Namen)
+// --- Profil (Gast oder mit Namen) ---
+let profil = null;
 const istGast = () => profil?.name === gastName();
 
 function zeigeAnmeldung() {
@@ -125,8 +78,8 @@ function zeigeAnmeldung() {
   lernkarten.hidden = true;
   testBereich.hidden = true;
   karten.replaceChildren();
-  waehleChip("niveaus", profil?.niveau);
-  document.getElementById("name").focus();
+  waehleChip($("niveaus"), profil?.niveau);
+  $("name").focus();
 }
 
 function zeigeLernbereich(neuesProfil) {
@@ -134,40 +87,46 @@ function zeigeLernbereich(neuesProfil) {
   anmeldung.hidden = true;
   lernbereich.hidden = false;
   lernkarten.hidden = !testBereich.hidden; // während eines Tests bleiben die Karten weg
-  document.getElementById("begruessung-name-teil").hidden = istGast();
-  document.getElementById("begruessung-name").textContent = profil.name;
-  document.getElementById("begruessung-niveau").textContent = profil.niveau;
-  document.getElementById("begruessung-woerter").textContent = profil.anzahlWoerter;
-  document.getElementById("mit-namen").hidden = !istGast();
-  document.getElementById("abmelden").hidden = istGast();
-  waehleChip("niveau-wahl", profil.niveau);
+  $("begruessung-name-teil").hidden = istGast();
+  $("begruessung-name").textContent = profil.name;
+  $("mit-namen").hidden = !istGast();
+  $("abmelden").hidden = istGast();
+  waehleChip($("niveau-wahl"), profil.niveau);
+  aktualisiereProfilAnzeige(profil);
 }
 
-// Den Chip mit diesem Wert auswählen (die Chips kommen evtl. erst später vom Server)
-function waehleChip(containerId, wert) {
-  const radio = wert && document.querySelector(`#${containerId} input[value="${CSS.escape(wert)}"]`);
-  if (radio) radio.checked = true;
+// Begrüßung, Tagesziel und fällige Wörter
+function aktualisiereProfilAnzeige(neu) {
+  profil = { ...profil, ...neu };
+  $("begruessung-niveau").textContent = profil.niveau;
+  $("begruessung-woerter").textContent = profil.anzahlWoerter;
+  $("begruessung-serie").textContent = profil.serie > 0 ? ` · 🔥 ${profil.serie} ${profil.serie === 1 ? "Tag" : "Tage"} am Stück` : "";
+
+  const { heute = 0, tagesziel = 10, faellig = 0 } = profil;
+  $("ziel-text").textContent = heute >= tagesziel
+    ? `${heute} von ${tagesziel} – geschafft! ${zufall(LOB)}`
+    : `${heute} von ${tagesziel} Übungen heute`;
+  $("ziel-balken").style.width = `${Math.min(heute / tagesziel, 1) * 100}%`;
+  if (document.activeElement !== $("tagesziel")) $("tagesziel").value = tagesziel;
+
+  $("faellig-text").textContent = faellig > 0
+    ? `📅 Heute fällig: ${faellig} ${faellig === 1 ? "Wort" : "Wörter"}`
+    : "✅ Nichts fällig. Alles wiederholt!";
+  $("faellig-start").hidden = faellig === 0;
 }
 
-// POST /api/login – mit Namen oder als Gast; auch zum Wechseln des Niveaus
-async function login(name, niveau) {
-  const antwort = await fetch("/api/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, niveau }),
-  });
-  const ergebnis = await antwort.json();
-  if (!antwort.ok) throw new Error(ergebnis.fehler ?? `Fehler ${antwort.status}`);
-  return ergebnis;
+// POST /api/login – mit Namen und PIN
+async function login(name, niveau, pin) {
+  const antwort = await api("POST", "/api/login", { name, niveau, pin });
+  if (!antwort.ok) throw fehlerAus(antwort);
+  return antwort.daten;
 }
 
 async function alsGastStarten() {
   try {
-    zeigeLernbereich(await login(gastName(), profil?.niveau ?? "A1"));
+    zeigeLernbereich(await alsGast(profil?.niveau ?? "A1"));
   } catch (fehler) {
-    zeigeFehler(fehler instanceof TypeError
-      ? "Der Server macht wohl Siesta. Läuft er? (npm run start2)"
-      : `¡Ay, caramba! ${fehler.message}`);
+    zeigeFehler(fehlerText(fehler), alsGastStarten);
   }
 }
 
@@ -175,11 +134,19 @@ async function alsGastStarten() {
 // (Das Cookie selbst kann JavaScript nicht lesen, es ist httpOnly.)
 async function pruefeAnmeldung() {
   try {
-    const antwort = await fetch("/api/ich");
-    if (antwort.ok) zeigeLernbereich(await antwort.json());
-    else await alsGastStarten(); // 401: noch kein Profil
+    zeigeLernbereich(await holeProfil());
+  } catch (fehler) {
+    zeigeFehler(fehlerText(fehler), pruefeAnmeldung);
+  }
+}
+
+// Nur die Zahlen oben auffrischen (ohne die Ansicht umzubauen)
+async function frischeProfilAuf() {
+  try {
+    const antwort = await api("GET", "/api/ich");
+    if (antwort.ok) aktualisiereProfilAnzeige(antwort.daten);
   } catch {
-    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+    // nicht schlimm: beim nächsten Mal
   }
 }
 
@@ -192,18 +159,16 @@ async function nachAbgelaufenerSitzung() {
 async function anmelden(event) {
   event.preventDefault();
   const daten = new FormData(anmeldung);
-  const knopfAnmelden = document.getElementById("anmelde-knopf");
+  const knopfAnmelden = $("anmelde-knopf");
   knopfAnmelden.disabled = true;
   try {
-    const neuesProfil = await login(document.getElementById("name").value, daten.get("niveau"));
-    meldung.textContent = "";
-    meldung.className = "meldung";
+    const neuesProfil = await login($("name").value, daten.get("niveau"), $("pin").value);
+    $("pin").value = "";
     leer.hidden = false;
     zeigeLernbereich(neuesProfil);
+    zeigeMeldung(meldung, neuesProfil.pinNeu ? "🔐 PIN gespeichert. Merk sie dir gut – ohne sie kommst du nicht mehr an deinen Fortschritt." : "");
   } catch (fehler) {
-    zeigeFehler(fehler instanceof TypeError
-      ? "Der Server macht wohl Siesta. Läuft er? (npm run start2)"
-      : `¡Ay, caramba! ${fehler.message}`);
+    zeigeFehler(fehlerText(fehler));
   } finally {
     knopfAnmelden.disabled = false;
   }
@@ -211,74 +176,98 @@ async function anmelden(event) {
 
 async function abmelden() {
   await fetch("/api/logout", { method: "POST" }).catch(() => {});
-  document.getElementById("fortschritt").hidden = true;
+  $("fortschritt").hidden = true;
+  $("mehr-bereich").hidden = true;
   karten.replaceChildren();
   leer.hidden = false;
-  meldung.textContent = "";
-  meldung.className = "meldung";
+  leereMeldung();
   await alsGastStarten(); // abmelden = weiter als Gast
 }
 
-// Niveau direkt im Lernbereich wechseln
-async function wechsleNiveau(event) {
-  if (event.target.name !== "niveau" || !profil) return;
+// --- Einstellungen: Niveau und Tagesziel ---
+async function speichereEinstellung(aenderung, zuruecksetzen) {
   try {
-    zeigeLernbereich(await login(profil.name, event.target.value));
+    const antwort = await api("PATCH", "/api/ich", aenderung);
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
+    if (!antwort.ok) throw fehlerAus(antwort);
+    aktualisiereProfilAnzeige(antwort.daten);
   } catch (fehler) {
-    zeigeFehler(`¡Ay, caramba! ${fehler.message}`);
-    waehleChip("niveau-wahl", profil.niveau);
+    zeigeFehler(fehlerText(fehler));
+    zuruecksetzen?.();
   }
 }
 
-// --- POST /api/woerter (nur angemeldet; das Niveau kommt aus dem Profil) ---
-async function holeWoerter(event) {
-  event.preventDefault();
+$("niveau-zeigen").addEventListener("click", () => {
+  const feld = $("niveau-feld");
+  feld.hidden = !feld.hidden;
+  $("niveau-zeigen").setAttribute("aria-expanded", String(!feld.hidden));
+  if (!feld.hidden) feld.querySelector("input:checked")?.focus();
+});
 
-  const daten = new FormData(formular);
-  const anfrage = { thema: daten.get("thema") };
+$("niveau-wahl").addEventListener("change", (event) => {
+  if (event.target.name !== "niveau" || !profil) return;
+  speichereEinstellung({ niveau: event.target.value }, () => waehleChip($("niveau-wahl"), profil.niveau));
+});
+
+$("tagesziel").addEventListener("change", (event) => {
+  const ziel = Number(event.target.value);
+  if (!Number.isInteger(ziel) || ziel < 1 || ziel > 200) {
+    event.target.value = profil?.tagesziel ?? 10;
+    return zeigeFehler("Das Tagesziel muss zwischen 1 und 200 liegen.");
+  }
+  speichereEinstellung({ tagesziel: ziel });
+});
+
+// --- Lernkarten holen: POST /api/woerter ---
+// mehr = true: Karten dazulegen statt die alten wegzuräumen
+async function holeWoerter(event, { mehr = false } = {}) {
+  event?.preventDefault();
+  const thema = new FormData(formular).get("thema");
+  const ausser = mehr ? [...karten.children].map((li) => li.dataset.id) : [];
 
   knopf.disabled = true;
-  meldung.className = "meldung laedt";
-  meldung.textContent = zufall(LADE_SPRUECHE);
-  karten.replaceChildren(); // leeren ohne innerHTML
+  $("mehr").disabled = true;
+  zeigeMeldung(meldung, zufall(LADE_SPRUECHE), { art: "laedt" });
+  if (!mehr) {
+    karten.replaceChildren();
+    $("fortschritt").hidden = true;
+    $("mehr-bereich").hidden = true;
+    allesGewusstVorher = false;
+  }
   leer.hidden = true;
   testBereich.hidden = true; // ¡Vamos! beendet die Testansicht
   lernkarten.hidden = false;
-  document.getElementById("fortschritt").hidden = true;
 
   try {
-    const antwort = await fetch("/api/woerter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(anfrage),
-    });
-    const ergebnis = await antwort.json();
-
+    const antwort = await api("POST", "/api/woerter", { thema, anzahl: gewaehlteAnzahl(), ausser });
     if (antwort.status === 401) return nachAbgelaufenerSitzung();
-    if (!antwort.ok) {
-      zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
-      leer.hidden = false;
-      return;
-    }
+    if (!antwort.ok) throw fehlerAus(antwort);
 
-    ergebnis.forEach((wort, i) => karten.append(baueKarte(wort, i)));
-    meldung.textContent = "";
-    meldung.className = "meldung";
+    const start = karten.children.length;
+    antwort.daten.forEach((wort, i) => karten.append(baueKarte(wort, start + i)));
+    if (mehr && antwort.daten.length === 0) zeigeMeldung(meldung, "Mehr Wörter gibt es zu diesem Thema und Niveau nicht. ¡Qué crack!");
+    else leereMeldung();
+    $("mehr-bereich").hidden = karten.children.length === 0;
     aktualisiereFortschritt();
-    pruefeAnmeldung(); // Begrüßung aktualisieren: neue Anzahl gesammelter Wörter
-  } catch {
-    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
-    leer.hidden = false;
+    frischeProfilAuf(); // neue Anzahl gesammelter Wörter
+    if (mehr) karten.children[start]?.querySelector(".drehen")?.focus();
+  } catch (fehler) {
+    zeigeFehler(fehlerText(fehler), () => holeWoerter(null, { mehr }));
+    leer.hidden = karten.children.length > 0;
   } finally {
     knopf.disabled = false;
+    $("mehr").disabled = false;
   }
 }
 
 // --- Eine Lernkarte: vorne Spanisch, hinten Deutsch + Beispiel ---
+const Spracherkennung = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+
 function baueKarte(wort, index) {
   const li = element("li", "", "karte");
+  li.dataset.id = wort.id;
   li.style.setProperty("--neigung", `${[-1.5, 1, -0.5, 1.5][index % 4]}deg`);
-  li.style.setProperty("--verzoegerung", `${index * 80}ms`);
+  li.style.setProperty("--verzoegerung", `${(index % 10) * 80}ms`);
 
   // Der ganze Kartenkörper ist ein Knopf zum Umdrehen
   const drehen = element("button", "", "drehen");
@@ -286,10 +275,7 @@ function baueKarte(wort, index) {
   drehen.setAttribute("aria-label", `Karte „${wort.spanisch}“ umdrehen`);
 
   const vorne = element("span", "", "seite vorne");
-  vorne.append(
-    element("span", wort.spanisch, "wort"),
-    element("span", "Tippen zum Umdrehen ↻", "hinweis"),
-  );
+  vorne.append(element("span", wort.spanisch, "wort"), element("span", "Tippen zum Umdrehen ↻", "hinweis"));
 
   // Rückseite: spanisches Wort groß, darunter Übersetzung, Beispielsatz und dessen Übersetzung
   const hinten = element("span", "", "seite hinten");
@@ -301,87 +287,186 @@ function baueKarte(wort, index) {
   );
 
   drehen.append(vorne, hinten);
-  drehen.addEventListener("click", () => li.classList.toggle("umgedreht"));
+  drehen.addEventListener("click", () => {
+    if (li.dataset.gewischt) return void delete li.dataset.gewischt; // Wischen ist kein Tippen
+    li.classList.toggle("umgedreht");
+  });
+  erlaubeWischen(li, drehen);
 
   // Leiste unter der Karte
   const leiste = element("div", "", "leiste");
-
-  // 🔊 liest erst das Wort, dann den Beispielsatz
   const sprechen = knopfMit("🔊", "Wort und Beispielsatz vorlesen", "sprechen");
   sprechen.addEventListener("click", () => vorlesen(`${wort.spanisch}. ${wort.beispiel ?? ""}`, { knopf: sprechen, tempo: Number(tempo.value), beiFehler: zeigeFehler }));
+  leiste.append(sprechen);
+
+  const rueckmeldung = element("p", "", "aussprache");
+  rueckmeldung.setAttribute("aria-live", "polite");
+  if (Spracherkennung) {
+    const mikro = knopfMit("🎤", "Aussprache prüfen: Wort ins Mikrofon sprechen", "sprechen mikro");
+    mikro.addEventListener("click", () => pruefeAussprache(wort, mikro, rueckmeldung));
+    leiste.append(mikro);
+  }
 
   const gewusst = knopfMit("✓ Gewusst", "Gewusst", "gewusst-knopf");
   gewusst.addEventListener("click", () => bewerte(li, "gewusst"));
-
   const nochmal = knopfMit("↻ Nochmal", "Nochmal üben", "nochmal-knopf");
   nochmal.addEventListener("click", () => bewerte(li, "nochmal"));
+  leiste.append(gewusst, nochmal);
 
-  leiste.append(sprechen, gewusst, nochmal);
-  li.append(drehen, leiste);
+  li.append(drehen, leiste, rueckmeldung);
   return li;
 }
 
-function bewerte(li, status) {
+// Wischen auf dem Handy: nach rechts = gewusst, nach links = nochmal
+function erlaubeWischen(li, flaeche) {
+  let start = null;
+  flaeche.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse") start = { x: event.clientX, y: event.clientY };
+  });
+  flaeche.addEventListener("pointermove", (event) => {
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    if (Math.abs(dx) > 10) li.style.translate = `${dx * 0.6}px 0`;
+  });
+  const ende = (event) => {
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    start = null;
+    li.style.translate = "";
+    if (event.type === "pointerup" && Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) {
+      li.dataset.gewischt = "1";
+      setTimeout(() => delete li.dataset.gewischt, 400); // falls kein click folgt
+      bewerte(li, dx > 0 ? "gewusst" : "nochmal");
+    }
+  };
+  flaeche.addEventListener("pointerup", ende);
+  flaeche.addEventListener("pointercancel", ende);
+}
+
+// „Gewusst“ / „Nochmal“: anzeigen und an den Server schicken (Leitner-Box)
+async function bewerte(li, status) {
+  if (li.classList.contains(status)) return; // zweimal dasselbe zählt nicht doppelt
   li.classList.remove("gewusst", "nochmal", "umgedreht");
   li.classList.add(status);
   aktualisiereFortschritt();
+  try {
+    const antwort = await api("POST", `/api/wort/${encodeURIComponent(li.dataset.id)}/bewertung`, { bewertung: status });
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
+    if (!antwort.ok) throw fehlerAus(antwort);
+    aktualisiereProfilAnzeige(antwort.daten.profil);
+  } catch (fehler) {
+    zeigeFehler(`Die Bewertung wurde nicht gespeichert. ${fehlerText(fehler)}`, () => {
+      li.classList.remove(status);
+      bewerte(li, status);
+    });
+  }
 }
 
+let allesGewusstVorher = false; // Konfetti nur einmal, wenn alle Karten gewusst sind
 function aktualisiereFortschritt() {
   const alle = karten.children.length;
   const gewusst = karten.querySelectorAll(".gewusst").length;
-  const box = document.getElementById("fortschritt");
+  const box = $("fortschritt");
   box.hidden = alle === 0;
+  if (alle === 0) return;
 
-  document.getElementById("balken-fuellung").style.width = `${(gewusst / alle) * 100}%`;
-  const text = document.getElementById("fortschritt-text");
-
-  if (gewusst === alle) {
+  $("balken-fuellung").style.width = `${(gewusst / alle) * 100}%`;
+  const text = $("fortschritt-text");
+  const allesGewusst = gewusst === alle;
+  if (allesGewusst) {
     text.textContent = `${zufall(LOB)} Alle ${alle} gewusst. Du bist offiziell ein bisschen spanisch.`;
-    konfetti();
+    if (!allesGewusstVorher) konfetti();
   } else if (gewusst === 0) {
     text.textContent = `0 von ${alle} gewusst. Noch. Dreh die Karten um!`;
   } else {
     text.textContent = `${gewusst} von ${alle} gewusst. ¡Sigue así! (Weiter so!)`;
   }
+  allesGewusstVorher = allesGewusst;
 }
 
-// --- Vorlesen: die Sprachausgabe steckt in sprache.js ---
-// --- Bonus: Schieberegler für das Sprechtempo (0,5 bis 1,2), wird im Browser gemerkt ---
-const tempo = document.getElementById("tempo");
-const tempoAnzeige = document.getElementById("tempo-wert");
+// --- Aussprache prüfen (Spracherkennung des Browsers) ---
+let laufendeErkennung = null;
+function pruefeAussprache(wort, mikro, ausgabe) {
+  laufendeErkennung?.abort();
+  const erkennung = new Spracherkennung();
+  laufendeErkennung = erkennung;
+  erkennung.lang = "es-ES";
+  erkennung.maxAlternatives = 5;
+  erkennung.interimResults = false;
+  mikro.classList.add("spricht");
+  ausgabe.className = "aussprache";
+  ausgabe.textContent = "🎤 Ich höre zu … sprich das Wort.";
+
+  erkennung.onresult = (event) => {
+    const gehoert = [...event.results[0]].map((alternative) => alternative.transcript);
+    const erwartet = erwarteteAntwort("schreiben", wort);
+    const rang = { richtig: 2, fast: 1, falsch: 0 };
+    const beste = gehoert
+      .map((text) => ({ text, ...bewerteAntwort(erwartet, text) }))
+      .reduce((a, b) => (rang[b.ergebnis] > rang[a.ergebnis] ? b : a));
+    ausgabe.className = `aussprache ${beste.ergebnis}`;
+    ausgabe.textContent = beste.ergebnis === "falsch"
+      ? `Verstanden habe ich „${gehoert[0]}“. Hör dir das Wort an (🔊) und versuch es nochmal.`
+      : `${zufall(LOB)} Klingt nach „${beste.text}“.`;
+  };
+  erkennung.onerror = (event) => {
+    ausgabe.className = "aussprache falsch";
+    ausgabe.textContent = {
+      "not-allowed": "Das Mikrofon ist nicht erlaubt. Erlaube es in den Browser-Einstellungen.",
+      "no-speech": "Ich habe nichts gehört. Nochmal?",
+      network: "Die Spracherkennung braucht Internet.",
+      aborted: "",
+    }[event.error] ?? `Die Spracherkennung hat nicht geklappt (${event.error}).`;
+  };
+  erkennung.onend = () => {
+    mikro.classList.remove("spricht");
+    if (laufendeErkennung === erkennung) laufendeErkennung = null;
+  };
+  erkennung.start();
+}
+
+// --- Tastatur: Leertaste dreht um, → gewusst, ← nochmal ---
+// Gemeint ist die Karte mit dem Fokus, sonst die erste noch nicht bewertete.
+document.addEventListener("keydown", (event) => {
+  if (lernkarten.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+  const ziel = event.target instanceof Element ? event.target : document.body;
+  if (ziel.closest("input, textarea, select, summary, [contenteditable]")) return;
+  if (ziel.closest("button") && !ziel.closest(".drehen")) return; // Knöpfe behalten ihre Tasten
+  if (![" ", "ArrowRight", "ArrowLeft"].includes(event.key)) return;
+
+  const offene = [...karten.children].filter((li) => !li.classList.contains("gewusst") && !li.classList.contains("nochmal"));
+  const karte = ziel.closest(".karte") ?? offene[0];
+  if (!karte) return;
+  event.preventDefault();
+  if (event.key === " ") return karte.classList.toggle("umgedreht");
+
+  bewerte(karte, event.key === "ArrowRight" ? "gewusst" : "nochmal");
+  const naechste = offene.find((li) => li !== karte);
+  naechste?.querySelector(".drehen").focus();
+});
+
+// --- Sprechtempo (0,5 bis 1,2), wird im Browser gemerkt ---
+const tempo = $("tempo");
+const tempoAnzeige = $("tempo-wert");
 tempo.value = gemerktesTempo();
 function zeigeTempo() {
   tempoAnzeige.textContent = `${Number(tempo.value).toFixed(2).replace(".", ",")}×`;
 }
 tempo.addEventListener("input", () => {
-  localStorage.setItem(tempoSpeicher, tempo.value);
+  merke(tempoSpeicher, tempo.value);
   zeigeTempo();
 });
 zeigeTempo();
-
-// --- Konfetti, wenn alles gewusst ist ---
-function konfetti() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const teile = ["🎉", "💃", "🌶️", "🍊", "⭐", "🥳"];
-  for (let i = 0; i < 40; i++) {
-    const stueck = element("span", zufall(teile), "konfetti");
-    stueck.style.left = `${Math.random() * 100}vw`;
-    stueck.style.animationDelay = `${Math.random() * 0.6}s`;
-    stueck.style.animationDuration = `${1.8 + Math.random() * 1.4}s`;
-    document.body.append(stueck);
-    stueck.addEventListener("animationend", () => stueck.remove());
-  }
-}
 
 // --- Vokabeltest mit Leitner-Boxen ---
 // Ablauf: POST /api/test/start → je Frage POST /api/test/:id/antwort → Ergebnis
 const testTeile = Object.fromEntries(
   ["frage", "ende", "stand", "thema", "balken", "aufgabe", "wort", "vorlesen", "formular", "antwort", "pruefen",
-    "rueckmeldung", "urteil", "hinweis", "box", "weiter", "ergebnis", "zusatz", "wiederholen", "zurueck", "start"]
-    .map((teil) => [teil, document.getElementById(`test-${teil}`)]),
+    "rueckmeldung", "urteil", "hinweis", "box", "weiter", "korrektur", "ergebnis", "zusatz", "wiederholen", "zurueck", "start"]
+    .map((teil) => [teil, $(`test-${teil}`)]),
 );
-let laufenderTest = null; // { testId, thema, fragen, nr, richtig, fast }
+let laufenderTest = null; // { testId, anfrage, fragen, nr, richtig, fast, letztesErgebnis }
 
 const URTEILE = {
   richtig: { text: "✓ ¡Correcto!", klasse: "gut" },
@@ -389,41 +474,38 @@ const URTEILE = {
   falsch: { text: "✗ Leider falsch", klasse: "schlecht" },
 };
 
-async function starteTest(thema) {
+// anfrage: { thema } oder { faellig: true }
+async function starteTest(anfrage) {
   testTeile.start.disabled = true;
   testTeile.wiederholen.disabled = true;
-  meldung.textContent = "";
-  meldung.className = "meldung";
+  $("faellig-start").disabled = true;
+  leereMeldung();
   try {
-    const antwort = await fetch("/api/test/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ thema }),
-    });
-    const ergebnis = await antwort.json();
+    const antwort = await api("POST", "/api/test/start", anfrage);
     if (antwort.status === 401) return nachAbgelaufenerSitzung();
-    if (!antwort.ok) return zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
+    if (!antwort.ok) throw fehlerAus(antwort);
 
-    laufenderTest = { ...ergebnis, nr: 0, richtig: 0, fast: 0 };
+    laufenderTest = { ...antwort.daten, anfrage, nr: 0, richtig: 0, fast: 0 };
     lernkarten.hidden = true;
     testBereich.hidden = false;
     testTeile.frage.hidden = false;
     testTeile.ende.hidden = true;
-    testTeile.thema.textContent = `${THEMEN_EMOJIS[thema] ?? "✨"} ${thema}`;
     zeigeTestfrage();
     testBereich.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch {
-    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+  } catch (fehler) {
+    zeigeFehler(fehlerText(fehler), fehler instanceof TypeError ? () => starteTest(anfrage) : undefined);
   } finally {
     testTeile.start.disabled = false;
     testTeile.wiederholen.disabled = false;
+    $("faellig-start").disabled = false;
   }
 }
 
 function zeigeTestfrage() {
-  const { fragen, nr } = laufenderTest;
+  const { fragen, nr, faellig } = laufenderTest;
   const frage = fragen[nr];
   testTeile.stand.textContent = `Frage ${nr + 1} von ${fragen.length}`;
+  testTeile.thema.textContent = faellig ? `📅 Fällig · ${themaMitEmoji(frage.thema)}` : themaMitEmoji(laufenderTest.thema);
   testTeile.balken.style.width = `${(nr / fragen.length) * 100}%`;
   testTeile.aufgabe.textContent = frage.aufgabe;
   testTeile.wort.textContent = frage.wort;
@@ -451,43 +533,61 @@ async function pruefeTestantwort(event) {
   const frage = laufenderTest.fragen[laufenderTest.nr];
   testTeile.pruefen.disabled = true;
   testTeile.antwort.disabled = true;
-  try {
-    const antwort = await fetch(`/api/test/${encodeURIComponent(laufenderTest.testId)}/antwort`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ wortId: frage.wortId, antwort: testTeile.antwort.value }),
-    });
-    const ergebnis = await antwort.json();
-    if (antwort.status === 401) return nachAbgelaufenerSitzung();
-    if (!antwort.ok) {
-      // 409: schon beantwortet (z. B. doppelt geklickt) → einfach weitermachen
-      zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
-      if (antwort.status === 409) return zeigeWeiter(laufenderTest.nr + 1 === laufenderTest.fragen.length);
-      testTeile.pruefen.disabled = false;
-      testTeile.antwort.disabled = false;
-      return;
-    }
-    zeigeTestrueckmeldung(ergebnis);
-  } catch {
-    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+  const wiederErlauben = () => {
     testTeile.pruefen.disabled = false;
     testTeile.antwort.disabled = false;
+  };
+  try {
+    const antwort = await api("POST", `/api/test/${encodeURIComponent(laufenderTest.testId)}/antwort`, {
+      wortId: frage.wortId, antwort: testTeile.antwort.value,
+    });
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
+    // 409: schon beantwortet (z. B. doppelt geklickt) → einfach weitermachen
+    if (antwort.status === 409) return zeigeWeiter(laufenderTest.nr + 1 === laufenderTest.fragen.length);
+    if (!antwort.ok) {
+      zeigeFehler(fehlerText(fehlerAus(antwort)));
+      return wiederErlauben();
+    }
+    zeigeTestrueckmeldung(antwort.daten);
+  } catch (fehler) {
+    zeigeFehler(fehlerText(fehler));
+    wiederErlauben();
   }
 }
 
 function zeigeTestrueckmeldung(ergebnis) {
   const urteil = URTEILE[ergebnis.ergebnis];
+  const frage = laufenderTest.fragen[laufenderTest.nr];
   laufenderTest.richtig = ergebnis.richtig;
+  laufenderTest.letztesErgebnis = ergebnis.ergebnis;
   if (ergebnis.ergebnis === "fast") laufenderTest.fast++;
   testTeile.antwort.className = ergebnis.ergebnis;
   testTeile.rueckmeldung.className = `rueckmeldung ${urteil.klasse}`;
   testTeile.urteil.textContent = urteil.text;
-  testTeile.hinweis.textContent = ergebnis.hinweis ?? `${ergebnis.spanisch} = ${laufenderTest.fragen[laufenderTest.nr].typ === "erkennen" ? ergebnis.loesung : testTeile.wort.textContent}`;
+  testTeile.hinweis.textContent = ergebnis.hinweis ?? `${ergebnis.spanisch} = ${frage.typ === "erkennen" ? ergebnis.loesung : testTeile.wort.textContent}`;
   const pfeil = ergebnis.box > ergebnis.alteBox ? "↑" : ergebnis.box < ergebnis.alteBox ? "↓" : "→";
   testTeile.box.textContent =
     ergebnis.box === 5 && ergebnis.alteBox < 5 ? "📦 Box 5: gelernt! 🎉" : `📦 Box ${ergebnis.alteBox} ${pfeil} ${ergebnis.box}`;
   testTeile.balken.style.width = `${(ergebnis.beantwortet / ergebnis.gesamt) * 100}%`;
+  testTeile.korrektur.hidden = ergebnis.ergebnis === "richtig";
   zeigeWeiter(ergebnis.fertig);
+}
+
+// „Ich hatte recht“: z. B. ein Synonym, das die Liste nicht kennt
+async function korrigiereTestantwort() {
+  const frage = laufenderTest.fragen[laufenderTest.nr];
+  testTeile.korrektur.disabled = true;
+  try {
+    const antwort = await api("POST", `/api/test/${encodeURIComponent(laufenderTest.testId)}/korrektur`, { wortId: frage.wortId });
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
+    if (!antwort.ok) throw fehlerAus(antwort);
+    if (laufenderTest.letztesErgebnis === "fast") laufenderTest.fast--;
+    zeigeTestrueckmeldung(antwort.daten);
+  } catch (fehler) {
+    zeigeFehler(fehlerText(fehler));
+  } finally {
+    testTeile.korrektur.disabled = false;
+  }
 }
 
 function zeigeWeiter(fertig) {
@@ -499,8 +599,7 @@ function zeigeWeiter(fertig) {
 
 function naechsteTestfrage() {
   laufenderTest.nr++;
-  meldung.textContent = "";
-  meldung.className = "meldung";
+  leereMeldung();
   if (laufenderTest.nr < laufenderTest.fragen.length) return zeigeTestfrage();
 
   // Ende: „6 von 8 richtig (75 %)“
@@ -515,7 +614,7 @@ function naechsteTestfrage() {
   ].filter(Boolean).join(" ");
   if (prozent === 100) konfetti();
   testTeile.wiederholen.focus({ preventScroll: true });
-  pruefeAnmeldung(); // Begrüßung aktualisieren
+  frischeProfilAuf();
 }
 
 function beendeTest() {
@@ -524,41 +623,21 @@ function beendeTest() {
   lernkarten.hidden = false;
 }
 
-testTeile.start.addEventListener("click", () => starteTest(new FormData(formular).get("thema")));
-testTeile.wiederholen.addEventListener("click", () => starteTest(laufenderTest.thema)); // gleiches Thema nochmal
+testTeile.start.addEventListener("click", () => starteTest({ thema: new FormData(formular).get("thema") }));
+testTeile.wiederholen.addEventListener("click", () => starteTest(laufenderTest.anfrage));
 testTeile.zurueck.addEventListener("click", beendeTest);
 testTeile.formular.addEventListener("submit", pruefeTestantwort);
 testTeile.weiter.addEventListener("click", naechsteTestfrage);
+testTeile.korrektur.addEventListener("click", korrigiereTestantwort);
 testTeile.vorlesen.addEventListener("click", sprichTestwort);
-
-// --- Kleine Helfer ---
-// element(tag, text, klasse): baut ein Element, Text IMMER über textContent.
-// So wird z. B. "<img src=x onerror=…>" nur angezeigt und nie als HTML ausgeführt (Schutz vor XSS).
-function element(tag, text = "", klasse = "") {
-  const el = document.createElement(tag);
-  el.textContent = text ?? "";
-  if (klasse) el.className = klasse;
-  return el;
-}
-
-function knopfMit(text, label, klasse) {
-  const b = element("button", text, klasse);
-  b.type = "button";
-  b.setAttribute("aria-label", label);
-  return b;
-}
-
-function zeigeFehler(text) {
-  meldung.className = "meldung fehler";
-  meldung.textContent = text;
-}
+$("faellig-start").addEventListener("click", () => starteTest({ faellig: true }));
 
 formular.addEventListener("submit", holeWoerter);
+$("mehr").addEventListener("click", () => holeWoerter(null, { mehr: true }));
 anmeldung.addEventListener("submit", anmelden);
-document.getElementById("abmelden").addEventListener("click", abmelden);
-document.getElementById("mit-namen").addEventListener("click", zeigeAnmeldung);
-document.getElementById("als-gast").addEventListener("click", alsGastStarten);
-document.getElementById("niveau-wahl").addEventListener("change", wechsleNiveau);
+$("abmelden").addEventListener("click", abmelden);
+$("mit-namen").addEventListener("click", zeigeAnmeldung);
+$("als-gast").addEventListener("click", alsGastStarten);
 pruefeServer();
 ladeAuswahl();
 pruefeAnmeldung();

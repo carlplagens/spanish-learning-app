@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Statistik – ¡Vamos!</title>
+  <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#c60b1e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="¡Vamos!">
+  <script src="pwa.js" defer></script>
+</head>
+<body>
+  <nav class="navi" aria-label="Seiten">
+    <a href="./">Karten üben</a>
+    <a href="woerter.html">Wortlisten</a>
+    <a href="uebungen.html">Übungen</a>
+    <a href="statistik.html" aria-current="page">Statistik</a>
+  </nav>
+
+  <header class="kopf">
+    <h1 class="titel-klein">Statistik<span class="punkt">.</span></h1>
+    <p class="unterzeile">
+      Was du schon kannst – und was noch wartet.<br>
+      <small id="wer">(Zahlen lügen nicht. Meistens.)</small>
+    </p>
+  </header>
+
+  <main>
+    <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
+
+    <div id="inhalt" hidden>
+      <!-- Kennzahlen -->
+      <section class="kacheln" aria-label="Überblick">
+        <div class="kachel"><span class="kachel-zahl" id="k-serie"></span><span class="kachel-text">🔥 Tage am Stück</span></div>
+        <div class="kachel"><span class="kachel-zahl" id="k-heute"></span><span class="kachel-text" id="k-heute-text">🎯 heute geübt</span></div>
+        <div class="kachel"><span class="kachel-zahl" id="k-gesammelt"></span><span class="kachel-text">📚 Wörter gesammelt</span></div>
+        <div class="kachel"><span class="kachel-zahl" id="k-gelernt"></span><span class="kachel-text">🏆 gelernt (Box 5)</span></div>
+        <div class="kachel"><span class="kachel-zahl" id="k-faellig"></span><span class="kachel-text">📅 heute fällig</span></div>
+        <div class="kachel"><span class="kachel-zahl" id="k-bald"></span><span class="kachel-text">⏳ in den nächsten 7 Tagen</span></div>
+      </section>
+
+      <section class="formular statistik-block">
+        <h2>Wörter pro Lernbox</h2>
+        <p class="frage-tipp">Box 0 = neu · jede richtige Antwort schiebt ein Wort eine Box weiter · Box 5 = gelernt</p>
+        <ol id="boxen" class="boxen-diagramm"></ol>
+      </section>
+
+      <section class="formular statistik-block">
+        <h2>Übungen pro Tag (letzte 4 Wochen)</h2>
+        <div id="kalender" class="kalender" role="list"></div>
+        <p class="frage-tipp" id="kalender-summe"></p>
+      </section>
+
+      <section class="formular statistik-block">
+        <h2>Themen</h2>
+        <div class="tabelle-rahmen">
+          <table class="tabelle">
+            <thead><tr><th scope="col">Thema</th><th scope="col">gesammelt</th><th scope="col">gelernt</th><th scope="col">fällig</th></tr></thead>
+            <tbody id="themen"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="formular statistik-block">
+        <h2>Deine schwierigsten Wörter</h2>
+        <ul id="schwierig" class="falsche-liste schwierig"></ul>
+      </section>
+
+      <section class="formular statistik-block">
+        <h2>Einstellungen und Datensicherung</h2>
+        <label class="zahl-feld">
+          <span>🎯 Tagesziel</span>
+          <input id="tagesziel" type="number" min="1" max="200" step="1" inputmode="numeric">
+          <span>Übungen pro Tag</span>
+        </label>
+        <div class="start-knoepfe">
+          <button type="button" id="export" class="los klein">⬇️ Fortschritt herunterladen</button>
+          <label class="los klein zweit datei-knopf">
+            ⬆️ Sicherung laden
+            <input id="import" type="file" accept="application/json,.json">
+          </label>
+        </div>
+        <p class="frage-tipp">Die Sicherung ist eine JSON-Datei. Beim Laden ersetzt sie den Fortschritt dieses Profils.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="fuss">
+    Hecho con ❤️ y demasiado café<br>
+    <a href="impressum.html">Impressum</a>
+  </footer>
+
+  <script type="module" src="statistik.js"></script>
+</body>
+</html>

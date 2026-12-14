@@ -18,9 +18,10 @@ const GRUNDDATEIEN = [
   "./", "index.html", "woerter.html", "uebungen.html", "impressum.html", "style.css",
   "pwa.js", "app.js", "woerter.js", "uebungen.js", "sprache.js", "konjugation.js", "plural.js",
   "steigerung.js", "beispielsaetze.js", "wortlisten-daten.js", "manifest.webmanifest",
-  "icons/logo.svg", "icons/icon-192.png",
+  "gemeinsam.js", "statistik.html", "statistik.js", "fonts/bricolage-latin.woff2", "fonts/bricolage-latin-ext.woff2",
+  "icons/logo.svg", "icons/icon-192.png", "backend/lernlogik.js",
   // nur in der GitHub-Pages-Version vorhanden; fehlende Dateien werden übersprungen
-  "api-im-browser.js", "backend/woerter.js", "backend/woerter-extra.js", "backend/lernlogik.js",
+  "api-im-browser.js", "backend/woerter.js", "backend/woerter-extra.js", "backend/konto.js",
 ];
 
 self.addEventListener("install", (ereignis) => {

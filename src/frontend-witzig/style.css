@@ -1,3 +1,22 @@
+/* Schrift liegt auf dem eigenen Server (keine Daten an Google). Variable Schrift:
+   eine Datei für alle Stärken. Lizenz: fonts/OFL.txt */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/bricolage-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("fonts/bricolage-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* Farben der spanischen Flagge: Rot und Gelb.
    Hell- und Dunkelmodus folgen der Systemeinstellung. */
 :root {
@@ -935,3 +954,164 @@ body {
 .test .ergebnis-titel { margin: 0 0 6px; font-size: clamp(26px, 5vw, 36px); color: var(--akzent); }
 #test-ende .leer-emoji { margin: 0; }
 #test-ende .frage-tipp { margin: 0 0 18px; }
+
+/* ---------- Kleiner Kopf ab dem zweiten Besuch ---------- */
+.kompakt .kopf { padding-top: 16px; }
+.kompakt .kopf h1 { font-size: clamp(44px, 9vw, 72px); margin-top: 8px; }
+.kompakt .kopf .unterzeile, .kompakt .kopf .kaktus { display: none; }
+
+/* ---------- Begrüßung: Niveau als Textknopf ---------- */
+.textknopf {
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--akzent);
+  background: none;
+  border: 0;
+  border-bottom: 2px dashed currentColor;
+  cursor: pointer;
+}
+.textknopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+#niveau-feld[hidden], #pin-feld[hidden] { display: none; }
+
+/* ---------- Heute: Tagesziel und fällige Wörter ---------- */
+.heute {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px 28px;
+  align-items: center;
+  margin: 28px 0 -8px;
+  padding: 18px 22px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+}
+.heute p { margin: 0 0 8px; font-weight: 600; }
+.heute-faellig { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.heute-faellig p { margin: 0; font-size: 18px; font-weight: 800; }
+.heute .los[hidden] { display: none; }
+
+/* ---------- Einstellungen (eingeklappt) ---------- */
+.einstellungen { margin: -8px 0 24px; }
+.einstellungen summary {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 2px solid var(--linie);
+  border-radius: 999px;
+  background: var(--flaeche);
+  font-weight: 700;
+  cursor: pointer;
+}
+.einstellungen summary::-webkit-details-marker { display: none; }
+.einstellungen summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
+.einstellungen[open] { display: grid; gap: 16px; }
+.einstellungen[open] summary { justify-self: start; }
+.einstellungen .tempo { margin: 0; }
+.einstellungen legend { font-size: 16px; margin-bottom: 8px; }
+.zahl-feld { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 700; }
+.zahl-feld input {
+  width: 90px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--tinte);
+  background: var(--grund);
+  border: 2px solid var(--linie);
+  border-radius: 12px;
+}
+.zahl-feld input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+/* ---------- Meldung mit „Erneut versuchen“ ---------- */
+.meldung-knopf { margin-left: 8px; padding: 4px 14px; font-size: 15px; }
+
+/* ---------- Karten: mehr, wischen, Aussprache ---------- */
+.mehr-karten { margin-top: 28px; text-align: center; }
+.mehr-karten[hidden] { display: none; }
+.drehen { touch-action: pan-y; } /* waagerecht wischen gehört der Karte */
+.karte { transition: rotate 0.2s, translate 0.15s; }
+.leiste .mikro { flex: 0 0 48px; }
+.leiste .mikro.spricht { background: var(--akzent); color: #fff; }
+.aussprache { margin: 8px 0 0; font-size: 15px; font-weight: 600; }
+.aussprache:empty { display: none; }
+.aussprache.richtig { color: light-dark(#1b7a0d, #7fdc6e); }
+.aussprache.fast { color: light-dark(#a55a00, #ffbf66); }
+.aussprache.falsch { color: var(--akzent-dunkel); }
+.nur-touch { display: none; }
+@media (hover: none) { .nur-touch { display: inline; } }
+
+/* ---------- Seite „Statistik“ ---------- */
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 28px 0 0;
+}
+.kachel {
+  display: grid;
+  gap: 2px;
+  padding: 16px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: var(--schatten);
+}
+.kachel-zahl { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--akzent); }
+.kachel-text { font-size: 14px; font-weight: 600; color: var(--leise); }
+.statistik-block { gap: 12px; }
+.statistik-block h2 { margin: 0; font-size: 22px; }
+.statistik-block .frage-tipp { margin: 0; }
+#inhalt[hidden] { display: none; }
+
+.boxen-diagramm { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.boxen-zeile { display: grid; grid-template-columns: 90px 1fr 4ch; align-items: center; gap: 12px; }
+.boxen-name { font-weight: 800; line-height: 1.1; }
+.boxen-name small { display: block; font-size: 12px; font-weight: 600; color: var(--leise); }
+.boxen-spur { height: 22px; border-bottom: 2px solid var(--leise); }
+.boxen-balken {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--akzent);
+}
+.boxen-wert { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+
+.kalender { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; max-width: 560px; }
+.kalender-tag {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: light-dark(#f1e6da, #3a2420);
+}
+.kalender-tag[data-stufe="1"] { background: light-dark(#f6b8be, #6e1a22); }
+.kalender-tag[data-stufe="2"] { background: light-dark(#eb7b86, #9c1d29); }
+.kalender-tag[data-stufe="3"] { background: light-dark(#d8394a, #cf2c3c); }
+.kalender-tag[data-stufe="4"] { background: light-dark(#8f0814, #f2606d); }
+.kalender-tag:last-child { outline: 2px solid var(--linie); outline-offset: 1px; } /* heute */
+
+.tabelle-rahmen { overflow-x: auto; }
+.tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabelle th, .tabelle td { padding: 8px 10px; text-align: right; border-bottom: 2px dashed light-dark(#ecd9c6, #4a2e28); }
+.tabelle th:first-child, .tabelle td:first-child { text-align: left; }
+.tabelle thead th { font-size: 14px; color: var(--leise); }
+.tabelle tbody th { font-weight: 700; }
+
+.schwierig { display: grid; margin: 0; }
+.schwierig small { color: var(--leise); }
+.mini-knopf {
+  padding: 2px 8px;
+  font: inherit;
+  background: var(--flaeche);
+  border: 2px solid var(--linie);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.mini-knopf.spricht { background: var(--knopf); }
+.mini-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+
+.datei-knopf { position: relative; display: inline-block; }
+.datei-knopf input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.datei-knopf:has(input:focus-visible) { outline: 3px solid var(--fokus); outline-offset: 3px; }
+/* Vier Knöpfe unter der Karte: nicht umbrechen */
+.leiste button { white-space: nowrap; padding-inline: 6px; }
+.leiste .sprechen, .leiste .mikro { flex: 0 0 42px; padding-inline: 0; }
