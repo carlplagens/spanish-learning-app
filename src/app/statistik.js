@@ -1,7 +1,8 @@
 // Seite „Statistik“: Boxen, Übungstage, Themen, schwierige Wörter,
 // Tagesziel sowie Export und Import des Fortschritts.
 import { vorlesen } from "./sprache.js";
-import { themaMitEmoji, element, knopfMit, api, fehlerAus, fehlerText, zeigeMeldung, holeProfil, gastName } from "./gemeinsam.js";
+import * as lernkonto from "./lernen/lernkonto.js";
+import { themaMitEmoji, element, knopfMit, fehlerText, zeigeMeldung } from "./gemeinsam.js";
 
 const $ = (id) => document.getElementById(id);
 const meldung = $("meldung");
@@ -9,20 +10,18 @@ const BOX_NAMEN = ["neu", "1 Tag", "2 Tage", "4 Tage", "1 Woche", "gelernt"];
 const zahl = (n) => n.toLocaleString("de-DE");
 const DATUM = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "short" });
 
-async function lade() {
+function lade() {
   try {
-    await holeProfil(); // legt bei Bedarf ein Gast-Profil an
-    const antwort = await api("GET", "/api/statistik");
-    if (!antwort.ok) throw fehlerAus(antwort);
-    zeige(antwort.daten);
+    zeige(lernkonto.statistik());
     $("inhalt").hidden = false;
   } catch (fehler) {
-    zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler", nochmal: lade });
+    zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler" });
   }
 }
 
 function zeige({ profil, boxen, themen, tage, baldFaellig, schwierig }) {
-  $("wer").textContent = profil.name === gastName() ? "(Als Gast auf diesem Gerät)" : `(Profil: ${profil.name} · Niveau ${profil.niveau})`;
+  $("wer").textContent = `(Niveau ${profil.niveau} · gespeichert in diesem Browser)`;
+  $("sicherung-hinweis").hidden = !lernkonto.sicherungEmpfohlen();
 
   // Kacheln
   $("k-serie").textContent = zahl(profil.serie);
@@ -91,11 +90,10 @@ function leereZeile() {
 }
 
 // --- Tagesziel ---
-$("tagesziel").addEventListener("change", async (event) => {
+$("tagesziel").addEventListener("change", (event) => {
   const ziel = Number(event.target.value);
   try {
-    const antwort = await api("PATCH", "/api/ich", { tagesziel: ziel });
-    if (!antwort.ok) throw fehlerAus(antwort);
+    lernkonto.einstellungen({ tagesziel: ziel });
     zeigeMeldung(meldung, `🎯 Tagesziel: ${ziel} Übungen pro Tag.`);
     lade();
   } catch (fehler) {
@@ -104,16 +102,15 @@ $("tagesziel").addEventListener("change", async (event) => {
 });
 
 // --- Export: als Datei herunterladen ---
-$("export").addEventListener("click", async () => {
+$("export").addEventListener("click", () => {
   try {
-    const antwort = await api("GET", "/api/export");
-    if (!antwort.ok) throw fehlerAus(antwort);
-    const datei = new Blob([JSON.stringify(antwort.daten, null, 2)], { type: "application/json" });
+    const datei = new Blob([JSON.stringify(lernkonto.exportiere(), null, 2)], { type: "application/json" });
     const link = element("a");
     link.href = URL.createObjectURL(datei);
     link.download = `vamos-fortschritt-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    $("sicherung-hinweis").hidden = true;
   } catch (fehler) {
     zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler" });
   }
@@ -133,9 +130,8 @@ $("import").addEventListener("change", async (event) => {
     }
     const anzahl = Array.isArray(daten?.woerter) ? daten.woerter.length : 0;
     if (!confirm(`Sicherung mit ${anzahl} Wörtern laden? Dein jetziger Fortschritt in diesem Profil wird dabei ersetzt.`)) return;
-    const antwort = await api("POST", "/api/import", daten);
-    if (!antwort.ok) throw fehlerAus(antwort);
-    zeigeMeldung(meldung, `✅ Sicherung geladen: ${antwort.daten.anzahlWoerter} Wörter.`);
+    const profil = lernkonto.importiere(daten);
+    zeigeMeldung(meldung, `✅ Sicherung geladen: ${profil.anzahlWoerter} Wörter.`);
     lade();
   } catch (fehler) {
     zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler" });

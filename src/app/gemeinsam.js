@@ -1,5 +1,9 @@
-// Gemeinsame Bausteine für alle Seiten: Texte, kleine Helfer, API-Aufrufe,
-// Gast-Profil und Meldungen. Benutzt von app.js, uebungen.js und statistik.js.
+// Gemeinsame Bausteine für alle Seiten: Texte, kleine Helfer und Meldungen.
+// Benutzt von app.js, uebungen.js und statistik.js.
+import { dauerhaftSpeichern } from "./lernen/lernkonto.js";
+
+// Den Browser bitten, den Lernfortschritt nicht von selbst zu löschen
+dauerhaftSpeichern();
 
 export const NIVEAU_SPRUECHE = {
   A1: "Hola-Anfänger",
@@ -27,15 +31,7 @@ export const TROST = ["¡Casi!", "¡Ay, no!", "¡Uy!", "Knapp daneben."];
 
 export const zufall = (liste) => liste[Math.floor(Math.random() * liste.length)];
 
-// Mischt eine Liste (Fisher-Yates), ohne das Original zu verändern
-export function mischen(liste) {
-  const kopie = [...liste];
-  for (let i = kopie.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [kopie[i], kopie[j]] = [kopie[j], kopie[i]];
-  }
-  return kopie;
-}
+export { mischen } from "./lernen/konto.js"; // Fisher-Yates, ohne das Original zu verändern
 
 // element(tag, text, klasse): baut ein Element, Text IMMER über textContent.
 // So wird z. B. "<img src=x onerror=…>" nur angezeigt und nie als HTML ausgeführt (Schutz vor XSS).
@@ -94,31 +90,8 @@ export function merke(schluessel, wert) {
   }
 }
 
-// --- API ---
-// Gibt { status, ok, daten } zurück. Netzwerkfehler werfen einen TypeError.
-export async function api(methode, pfad, koerper) {
-  const antwort = await fetch(pfad, {
-    method: methode,
-    headers: koerper === undefined ? {} : { "Content-Type": "application/json" },
-    body: koerper === undefined ? undefined : JSON.stringify(koerper),
-  });
-  let daten = {};
-  try {
-    daten = await antwort.json();
-  } catch {
-    // keine JSON-Antwort
-  }
-  return { status: antwort.status, ok: antwort.ok, daten };
-}
-
-export const VERBINDUNGSFEHLER = "Keine Verbindung zum Server. Bitte gleich nochmal versuchen.";
-
-// Fehler (aus api() oder einem throw) in einen Satz für Menschen verwandeln
-export function fehlerText(fehler) {
-  return fehler instanceof TypeError ? VERBINDUNGSFEHLER : `¡Ay, caramba! ${fehler.message}`;
-}
-
-export const fehlerAus = ({ status, daten }) => new Error(daten?.fehler ?? `Fehler ${status}`);
+// Fehler in einen Satz für Menschen verwandeln
+export const fehlerText = (fehler) => `¡Ay, caramba! ${fehler.message}`;
 
 // --- Meldungen: optional mit „Erneut versuchen“ ---
 // art: "" | "laedt" | "fehler"
@@ -133,39 +106,6 @@ export function zeigeMeldung(ziel, text, { art = "", nochmal } = {}) {
     });
     ziel.append(" ", knopf);
   }
-}
-
-// --- Gast-Profil ---
-// Ohne Namen lernt man als Gast. Der Gast bekommt einen zufälligen Namen, der
-// auf diesem Gerät gespeichert bleibt – so bleibt auch sein Fortschritt erhalten.
-const GAST_SCHLUESSEL = "vamos-gast";
-let gastNameFluechtig; // falls localStorage gesperrt ist (privates Fenster)
-const neuerGastName = () => `Gast ${crypto.getRandomValues(new Uint32Array(3)).reduce((text, zahl) => text + zahl.toString(36), "").slice(0, 16)}`;
-export function gastName() {
-  try {
-    let name = localStorage.getItem(GAST_SCHLUESSEL);
-    if (!name) {
-      name = neuerGastName();
-      localStorage.setItem(GAST_SCHLUESSEL, name);
-    }
-    return name;
-  } catch {
-    return (gastNameFluechtig ??= neuerGastName());
-  }
-}
-
-export async function alsGast(niveau = "A1") {
-  const antwort = await api("POST", "/api/login", { name: gastName(), niveau, gast: true });
-  if (!antwort.ok) throw fehlerAus(antwort);
-  return antwort.daten;
-}
-
-// Angemeldetes Profil holen – oder still als Gast weitermachen
-export async function holeProfil(niveau = "A1") {
-  const antwort = await api("GET", "/api/ich");
-  if (antwort.ok) return antwort.daten;
-  if (antwort.status !== 401) throw fehlerAus(antwort);
-  return alsGast(niveau);
 }
 
 // --- Konfetti ---

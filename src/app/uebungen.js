@@ -2,12 +2,13 @@
 // Übungsarten: Auswahl (4 Antworten), Schreiben (Deutsch → Spanisch), Lückensatz,
 // Hören (Wort hören, auf Spanisch schreiben) und Konjugation (Verbformen).
 // Antworten prüft dieselbe Lernlogik wie der Vokabeltest; die Ergebnisse landen
-// in den Leitner-Boxen des Profils (außer bei der Konjugation).
-import { bewerte, erwarteteAntwort } from "./backend/lernlogik.js";
+// in den Leitner-Boxen des Lernkontos (außer bei der Konjugation).
+import { bewerte, erwarteteAntwort } from "./lernen/lernlogik.js";
+import * as lernkonto from "./lernen/lernkonto.js";
 import { vorlesen } from "./sprache.js";
 import {
   NIVEAU_SPRUECHE, LOB, TROST, themaMitEmoji, zufall, mischen, element, knopfMit, baueChips,
-  gemerkt, merke, api, fehlerAus, fehlerText, zeigeMeldung, holeProfil,
+  gemerkt, merke, fehlerText, zeigeMeldung,
 } from "./gemeinsam.js";
 
 const ARTEN = [
@@ -32,26 +33,10 @@ const ohneArtikel = (text) => text.replace(/^(el|la|los|las|un|una) /i, "");
 const regexSicher = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // --- Auswahl: Niveau, Thema, Übungsart als Chips (Radio-Buttons) ---
-// Niveau kommt aus dem Profil, Thema und Übungsart aus dem letzten Besuch.
-let profilDa = false; // nur mit Profil werden Ergebnisse gespeichert
-
-async function ladeAuswahl() {
-  baueChips($("arten"), "art", ARTEN, gemerkt("vamos-uebungsart") ?? undefined);
-  try {
-    const [themen, profil] = await Promise.all([
-      api("GET", "/api/themen"),
-      holeProfil().catch(() => null), // ohne Profil geht's auch, nur ohne Speichern
-    ]);
-    if (!themen.ok) throw fehlerAus(themen);
-    profilDa = Boolean(profil);
-    baueChips($("niveaus"), "niveau", themen.daten.niveaus.map((n) => [n, n, NIVEAU_SPRUECHE[n] ?? ""]), profil?.niveau);
-    baueChips($("themen"), "thema", themen.daten.themen.map((t) => [t, themaMitEmoji(t), ""]), gemerkt("vamos-thema") ?? undefined);
-  } catch (fehler) {
-    zeigeMeldung(meldung, fehler instanceof TypeError ? "Die Themen sind nicht angekommen. Keine Verbindung zum Server." : fehlerText(fehler), {
-      art: "fehler", nochmal: ladeAuswahl,
-    });
-  }
-}
+// Niveau kommt aus dem Lernkonto, Thema und Übungsart aus dem letzten Besuch.
+baueChips($("arten"), "art", ARTEN, gemerkt("vamos-uebungsart") ?? undefined);
+baueChips($("niveaus"), "niveau", lernkonto.NIVEAUS.map((n) => [n, n, NIVEAU_SPRUECHE[n] ?? ""]), lernkonto.profil().niveau);
+baueChips($("themen"), "thema", lernkonto.THEMEN.map((t) => [t, themaMitEmoji(t), ""]), gemerkt("vamos-thema") ?? undefined);
 $("themen").addEventListener("change", (event) => merke("vamos-thema", event.target.value));
 $("arten").addEventListener("change", (event) => merke("vamos-uebungsart", event.target.value));
 
@@ -64,22 +49,18 @@ async function starteRunde(event) {
   const einstellungen = { niveau: daten.get("niveau"), thema: daten.get("thema"), art: daten.get("art") };
 
   knopf.disabled = true;
-  zeigeMeldung(meldung, "Die Fragen werden gemischt …", { art: "laedt" });
   try {
-    const woerter = einstellungen.art === "konjugation" ? await ladeVerben(einstellungen) : await ladeWoerter(einstellungen);
+    const woerter = einstellungen.art === "konjugation"
+      ? await ladeVerben(einstellungen)
+      : lernkonto.alleWoerter(einstellungen.niveau, einstellungen.thema);
+    if (woerter.length === 0) throw new Error("Zu diesem Thema und Niveau gibt es noch keine Wörter.");
     zeigeMeldung(meldung, "");
-    beginne(einstellungen, woerter, woerter);
+    await beginne(einstellungen, woerter, woerter);
   } catch (fehler) {
-    zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler", nochmal: fehler instanceof TypeError ? starteRunde : undefined });
+    zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler" });
   } finally {
     knopf.disabled = false;
   }
-}
-
-async function ladeWoerter({ niveau, thema }) {
-  const antwort = await api("GET", `/api/uebung?${new URLSearchParams({ niveau, thema })}`);
-  if (!antwort.ok) throw fehlerAus(antwort);
-  return antwort.daten;
 }
 
 // Verben aus der Wortliste; erst beim ersten Mal laden (die Datei ist groß)
@@ -261,12 +242,16 @@ function pruefe(antwort, ziel) {
   weiter.focus();
 }
 
-// Ergebnis in die Leitner-Boxen übernehmen (nur mit Profil, nicht bei Konjugation).
+// Ergebnis in die Leitner-Boxen übernehmen (nicht bei Konjugation).
 // Klappt es nicht, geht die Übung trotzdem weiter.
 function speichereErgebnis(frage, ergebnis) {
-  if (!profilDa || frage.art === "konjugation") return;
+  if (frage.art === "konjugation") return;
   const { niveau, thema } = runde.einstellungen;
-  api("POST", "/api/uebung/ergebnis", { niveau, thema, spanisch: frage.wort.spanisch, ergebnis, art: frage.art }).catch(() => {});
+  try {
+    lernkonto.uebungErgebnis({ niveau, thema, spanisch: frage.wort.spanisch, ergebnis, art: frage.art });
+  } catch (fehler) {
+    zeigeMeldung(meldung, fehlerText(fehler), { art: "fehler" });
+  }
 }
 
 function naechsteFrage() {
@@ -288,7 +273,7 @@ function zeigeErgebnis() {
     : "No pasa nada. Jeder fängt mal an. Probier die Karten-Seite zum Lernen. 🌵";
 
   aufgabe.append(element("p", `${richtig} von ${fragen.length} richtig`, "frage-wort"), element("p", spruch, "frage-hinweis"));
-  if (profilDa && einstellungen.art !== "konjugation") {
+  if (einstellungen.art !== "konjugation") {
     aufgabe.append(element("p", "📦 Die Ergebnisse sind in deinen Lernboxen gespeichert.", "frage-tipp"));
   }
 
@@ -318,4 +303,3 @@ function zeigeErgebnis() {
 }
 
 formular.addEventListener("submit", starteRunde);
-ladeAuswahl();

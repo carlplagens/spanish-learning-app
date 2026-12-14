@@ -1,4 +1,4 @@
-// Zusätzliche Wörter für server2, damit sich die Karten bei jedem Klick ändern.
+// Zusätzliche Wörter, damit sich die Karten bei jedem Klick ändern.
 // Aufbau wie in woerter.js: woerterExtra[thema][niveau] = Liste von Wörtern
 
 const w = (spanisch, deutsch, beispiel, beispiel_deutsch) => ({
@@ -350,7 +350,7 @@ export const woerterExtra = {
       w("a toca teja", "bar auf die Hand", "El anticuario solo vende a toca teja, nada de tarjetas.", "Der Antiquar verkauft nur gegen Bares, keine Karten."),
     ],
   },
-  // --- Neue Themen, nur für server2 (server.js kennt sie nicht) ---
+  // --- Zusätzliche Themen ---
   Begrüßungen: {
     A1: [
       w("¡hola!", "hallo!", "¡Hola, Marta! ¿Qué tal?", "Hallo, Marta! Wie geht's?"),

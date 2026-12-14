@@ -8,20 +8,18 @@
 // Zwei Betriebsarten:
 //   - gebaut (GitHub Pages): erst Cache, dann Netz. Schnell und offline-fest;
 //     neue Dateien kommen erst mit der nächsten Version.
-//   - Entwicklung (server2, VERSION nicht ersetzt): erst Netz, damit jede
+//   - Entwicklung (npm start, VERSION nicht ersetzt): erst Netz, damit jede
 //     Änderung sofort sichtbar ist.
-// /api/… wird nie gecacht – auf dem Server sind das Live-Daten.
 const VERSION = "__VERSION__";
 const ENTWICKLUNG = VERSION.startsWith("__");
 const CACHE = `vamos-${VERSION}`;
 const GRUNDDATEIEN = [
-  "./", "index.html", "woerter.html", "uebungen.html", "impressum.html", "style.css",
-  "pwa.js", "app.js", "woerter.js", "uebungen.js", "sprache.js", "konjugation.js", "plural.js",
-  "steigerung.js", "beispielsaetze.js", "wortlisten-daten.js", "manifest.webmanifest",
-  "gemeinsam.js", "statistik.html", "statistik.js", "fonts/bricolage-latin.woff2", "fonts/bricolage-latin-ext.woff2",
-  "icons/logo.svg", "icons/icon-192.png", "backend/lernlogik.js",
-  // nur in der GitHub-Pages-Version vorhanden; fehlende Dateien werden übersprungen
-  "api-im-browser.js", "backend/woerter.js", "backend/woerter-extra.js", "backend/konto.js",
+  "./", "index.html", "woerter.html", "uebungen.html", "statistik.html", "impressum.html", "style.css",
+  "pwa.js", "app.js", "woerter.js", "uebungen.js", "statistik.js", "gemeinsam.js", "sprache.js",
+  "konjugation.js", "plural.js", "steigerung.js", "beispielsaetze.js", "wortlisten-daten.js",
+  "lernen/lernkonto.js", "lernen/konto.js", "lernen/lernlogik.js", "lernen/woerter.js", "lernen/woerter-extra.js",
+  "manifest.webmanifest", "icons/logo.svg", "icons/icon-192.png",
+  "fonts/bricolage-latin.woff2", "fonts/bricolage-latin-ext.woff2",
 ];
 
 self.addEventListener("install", (ereignis) => {
@@ -65,7 +63,7 @@ const ausNetz = async (anfrage) => {
 self.addEventListener("fetch", (ereignis) => {
   const anfrage = ereignis.request;
   const url = new URL(anfrage.url);
-  if (anfrage.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/api/")) return;
+  if (anfrage.method !== "GET" || url.origin !== location.origin) return; // z. B. der Besucherzähler
 
   if (ENTWICKLUNG) {
     ereignis.respondWith(ausNetz(anfrage).catch(() => ausCache(anfrage)));

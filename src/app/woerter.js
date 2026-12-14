@@ -4,6 +4,7 @@ import { plural } from "./plural.js";
 import { steigere } from "./steigerung.js";
 import { beispielsaetze } from "./beispielsaetze.js";
 import { vorlesen } from "./sprache.js";
+import { alleWoerter } from "./lernen/konto.js";
 
 const bereich = document.getElementById("listen");
 const suche = document.getElementById("suche");
@@ -230,29 +231,12 @@ function schalteFormen(knopf) {
 }
 
 // --- Beispielsätze ---
-// Wörter aus den Karten: Satz vom Server (/api/uebung), je Thema und Niveau nur EINMAL laden.
+// Wörter aus den Karten: Satz aus den Kartendaten (Thema und Niveau).
 // Alle anderen: Satz aus beispielsaetze.js.
-const geladeneThemen = new Map();
-function ladeThema(themaUndNiveau) {
-  if (!geladeneThemen.has(themaUndNiveau)) {
-    const trenner = themaUndNiveau.lastIndexOf(" "); // „Auf dem Klo A1“ → „Auf dem Klo“ + „A1“
-    const adresse = `/api/uebung?${new URLSearchParams({
-      thema: themaUndNiveau.slice(0, trenner),
-      niveau: themaUndNiveau.slice(trenner + 1),
-    })}`;
-    const anfrage = fetch(adresse).then((antwort) => {
-      if (!antwort.ok) throw new Error(`Fehler ${antwort.status}`);
-      return antwort.json();
-    });
-    anfrage.catch(() => geladeneThemen.delete(themaUndNiveau)); // beim nächsten Klick neu versuchen
-    geladeneThemen.set(themaUndNiveau, anfrage);
-  }
-  return geladeneThemen.get(themaUndNiveau);
-}
-
-async function findeBeispiel({ liste, wort, thema }) {
+function findeBeispiel({ liste, wort, thema }) {
   if (thema) {
-    const woerter = await ladeThema(thema);
+    const trenner = thema.lastIndexOf(" "); // „Auf dem Klo A1“ → „Auf dem Klo“ + „A1“
+    const woerter = alleWoerter(thema.slice(trenner + 1), thema.slice(0, trenner));
     const treffer = woerter.find((eintrag) => [wort, zumSprechen(wort)].includes(eintrag.spanisch)); // „crudo, -a“ heißt in den Karten „crudo“
     if (treffer?.beispiel) return [treffer.beispiel, treffer.beispiel_deutsch];
   }
@@ -269,12 +253,7 @@ async function sprichBeispiel(knopf) {
     kasten = baue("p", "beispielsatz");
     zeile.append(kasten);
   }
-  let satz = null;
-  try {
-    satz = await findeBeispiel(knopf.dataset);
-  } catch {
-    kasten.replaceChildren(baue("span", "satz-fehler", "Den Beispielsatz konnte ich nicht laden. Läuft der Server? (npm run start2)"));
-  }
+  const satz = findeBeispiel(knopf.dataset);
   if (satz) kasten.replaceChildren(baue("span", "satz-es", satz[0]), baue("span", "satz-de", satz[1]));
   else if (!kasten.firstChild) kasten.remove();
 

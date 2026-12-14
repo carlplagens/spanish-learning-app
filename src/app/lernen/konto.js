@@ -1,10 +1,9 @@
-// Alles, was mit dem Lernkonto eines Benutzers passiert: neue Wörter, Karten bewerten,
+// Alles, was mit dem Lernkonto passiert: neue Wörter, Karten bewerten,
 // Tests, Übungsergebnisse, Statistik, Export/Import.
 //
-// Ohne Express und ohne Node-Module: server2.js benutzt diese Funktionen, und die
-// GitHub-Pages-Version (pages/api-im-browser.js) benutzt GENAU DIESELBEN im Browser.
-// Jede Funktion verändert das Benutzer-Objekt und gibt { status, inhalt } zurück;
-// Speichern und Senden macht der Aufrufer.
+// Reine Logik ohne Browser-Abhängigkeiten (darum auch mit node:test prüfbar).
+// Jede Funktion verändert das Konto-Objekt und gibt { status, inhalt } zurück;
+// Laden und Speichern macht lernkonto.js.
 import { woerter, NIVEAUS, THEMEN as GRUNDTHEMEN } from "./woerter.js";
 import { woerterExtra } from "./woerter-extra.js";
 import {

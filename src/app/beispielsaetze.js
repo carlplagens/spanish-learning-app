@@ -1,6 +1,6 @@
 // Beispielsätze für die Wortlisten: [spanisch, deutsch], sortiert nach Wortart.
 // Nur für Wörter, die NICHT in den Karten vorkommen. Für Wörter aus den Karten
-// holt woerter.js den Beispielsatz vom Server (/api/uebung).
+// nimmt woerter.js den Beispielsatz aus den Kartendaten (lernen/woerter.js).
 // Der Schlüssel ist genau der spanische Eintrag aus wortlisten-daten.js.
 
 export const beispielsaetze = {

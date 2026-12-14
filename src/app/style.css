@@ -97,7 +97,6 @@ h1 {
   background: var(--knopf);
 }
 .status.ok::before { background: #22a510; animation: puls 2s infinite; }
-.status.aus::before { background: var(--akzent); }
 
 /* ---------- Formular ---------- */
 .formular {
@@ -175,20 +174,7 @@ legend {
 .los:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--linie); }
 .los:disabled { opacity: 0.6; cursor: wait; }
 
-/* ---------- Anmeldung ---------- */
-.name-feld {
-  width: min(100%, 420px);
-  min-height: 52px;
-  padding: 0 16px;
-  font: inherit;
-  font-size: 20px;
-  color: var(--tinte);
-  background: var(--grund);
-  border: 2px solid var(--linie);
-  border-radius: 16px;
-}
-.name-feld:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
-#anmeldung[hidden], #lernbereich[hidden], #lernkarten[hidden] { display: none; }
+#lernkarten[hidden] { display: none; }
 .begruessung {
   display: flex;
   flex-wrap: wrap;
@@ -972,7 +958,7 @@ body {
   cursor: pointer;
 }
 .textknopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
-#niveau-feld[hidden], #pin-feld[hidden] { display: none; }
+#niveau-feld[hidden] { display: none; }
 
 /* ---------- Heute: Tagesziel und fällige Wörter ---------- */
 .heute {
@@ -1115,3 +1101,8 @@ body {
 /* Vier Knöpfe unter der Karte: nicht umbrechen */
 .leiste button { white-space: nowrap; padding-inline: 6px; }
 .leiste .sprechen, .leiste .mikro { flex: 0 0 42px; padding-inline: 0; }
+
+/* Erinnerung an die Datensicherung */
+.sicherung-hinweis { grid-column: 1 / -1; margin: 0; font-weight: 600; }
+.sicherung-hinweis[hidden] { display: none; }
+.sicherung-hinweis a { color: var(--akzent); font-weight: 800; }

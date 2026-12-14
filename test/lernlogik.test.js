@@ -13,7 +13,7 @@ import {
   fragetyp,
   baueFrage,
   erwarteteAntwort,
-} from "./lernlogik.js";
+} from "../src/app/lernen/lernlogik.js";
 
 describe("normalisiere", () => {
   test("Kleinbuchstaben, Satzzeichen und doppelte Leerzeichen weg", () => {

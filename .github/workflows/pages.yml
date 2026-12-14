@@ -1,6 +1,9 @@
-# Veröffentlicht die verspielte Oberfläche als statische Seite auf GitHub Pages.
-# Statt server2 beantwortet pages/api-im-browser.js die API-Aufrufe im Browser;
-# der Lernfortschritt liegt dort in localStorage.
+# Veröffentlicht die Web-App (src/app) auf GitHub Pages.
+# Die App läuft komplett im Browser; der Lernfortschritt liegt in localStorage.
+#
+# Besucherzähler (optional): Unter Settings → Secrets and variables → Actions →
+# Variables eine Repository-Variable GOATCOUNTER_CODE anlegen (z. B. „vamos-spanisch“
+# für vamos-spanisch.goatcounter.com). Ohne Variable wird nichts gezählt.
 name: GitHub Pages
 
 on:
@@ -32,6 +35,8 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run pages
+        env:
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

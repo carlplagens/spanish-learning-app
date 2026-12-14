@@ -26,7 +26,7 @@
   </nav>
 
   <header class="kopf">
-    <p id="status" class="status">Weckt den Server aus der Siesta …</p>
+    <p class="status ok">Dein Fortschritt bleibt auf diesem Gerät</p>
     <!-- Erscheint nur, wenn die App installierbar und noch nicht installiert ist (pwa.js) -->
     <button type="button" id="installieren" class="los klein installieren" hidden>📲 App installieren</button>
     <h1>
@@ -44,43 +44,16 @@
   </header>
 
   <main>
-    <!-- Anmeldung mit Namen: freiwillig, nur nach „Mit Namen anmelden“ -->
-    <form id="anmeldung" class="formular" hidden>
-      <fieldset>
-        <legend><span class="nr">1</span> Wie heißt du?</legend>
-        <input id="name" class="name-feld" type="text" maxlength="40" autocomplete="nickname" placeholder="z. B. Carl" aria-label="Dein Name" required>
-      </fieldset>
-
-      <fieldset id="pin-feld">
-        <legend><span class="nr">2</span> Deine PIN</legend>
-        <input id="pin" class="name-feld" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="current-password" placeholder="4 bis 8 Ziffern" aria-describedby="pin-hilfe" required>
-        <p id="pin-hilfe" class="frage-tipp">Neu hier? Dann legst du die PIN jetzt fest. Sie schützt deinen Fortschritt vor Namensvettern.</p>
-      </fieldset>
-
-      <fieldset>
-        <legend><span class="nr">3</span> Wie gut bist du?</legend>
-        <div id="niveaus" class="chips"></div>
-      </fieldset>
-
-      <div class="start-knoepfe">
-        <button type="submit" id="anmelde-knopf" class="los">Anmelden <span aria-hidden="true">→</span></button>
-        <button type="button" id="als-gast" class="los zweit">Ohne Anmeldung weiter</button>
-      </div>
-    </form>
-
-    <!-- Lernbereich: sofort, als Gast oder angemeldet -->
-    <div id="lernbereich" hidden>
+    <!-- Lernbereich -->
+    <div id="lernbereich">
       <div class="begruessung">
         <p>
-          ¡Hola<span id="begruessung-name-teil">, <strong id="begruessung-name"></strong></span>! 👋
+          ¡Hola! 👋
           <small>
             <button type="button" id="niveau-zeigen" class="textknopf" aria-expanded="false" aria-controls="niveau-feld" title="Niveau ändern">Niveau <span id="begruessung-niveau"></span> ✎</button>
             · <span id="begruessung-woerter"></span> Wörter gesammelt<span id="begruessung-serie"></span>
           </small>
         </p>
-        <!-- Gast: „Mit Namen anmelden“; angemeldet: „Abmelden“ (zurück zum Gast) -->
-        <button type="button" id="mit-namen" class="los klein zweit" hidden>👤 Mit Namen anmelden</button>
-        <button type="button" id="abmelden" class="los klein zweit" hidden>Abmelden</button>
       </div>
 
       <!-- Heute: Tagesziel und fällige Wörter -->
@@ -93,6 +66,9 @@
           <p id="faellig-text"></p>
           <button type="button" id="faellig-start" class="los klein" hidden>📅 Jetzt wiederholen</button>
         </div>
+        <p id="sicherung-hinweis" class="sicherung-hinweis" hidden>
+          💾 Dein Fortschritt liegt nur in diesem Browser. <a href="statistik.html#sicherung">Zeit für eine Sicherung!</a>
+        </p>
       </section>
 
       <form id="formular" class="formular">
