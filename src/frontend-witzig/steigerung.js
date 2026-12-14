@@ -32,6 +32,9 @@ const UNREGELMAESSIG = {
   trabajador: { sehr: "muy trabajador, -a (-ísimo ist unüblich)" },
   valiente: { sehr: "valentísimo, -a (ugs. valientísimo)" },
   independiente: { sehr: "muy independiente (-ísimo ist unüblich)" },
+  fiel: { sehr: "fidelísimo, -a" },
+  cruel: { sehr: "crudelísimo, -a (ugs. cruelísimo)" },
+  encantador: { sehr: "muy encantador, -a (-ísimo ist unüblich)" },
 };
 
 // Schon gesteigert oder nicht steigerbar

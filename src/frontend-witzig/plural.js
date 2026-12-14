@@ -13,6 +13,8 @@ const AUSNAHMEN = {
   "el menú degustación": ["los menús degustación", "Nur „menú“ bekommt den Plural"],
   "el gasto hormiga": ["los gastos hormiga", "Nur „gasto“ bekommt den Plural"],
   "la relación calidad-precio": ["las relaciones calidad-precio", "Nur „relación“ bekommt den Plural, der Akzent fällt weg"],
+  "el camping": ["los campings", "Fremdwort: + s"],
+  "el carnet de conducir": ["los carnés de conducir", "Fremdwort: meist „carnés“ (auch „carnets“)"],
 };
 
 // Steht schon im Plural: Singular dazu, falls es einen üblichen gibt
@@ -39,6 +41,9 @@ const MEIST_SINGULAR = new Set([
   "la salud", "la nieve", "la paz", "la suerte",
   "la sangre", "la sed", "el hambre", "el frío", "el calor", "la mantequilla", "la miel", "la harina",
   "la pimienta", "el equipaje", "la basura", "la confianza", "la tristeza", "la vergüenza", "la niebla",
+  "el norte", "el sur", "el este", "el oeste", "el tenis", "el baloncesto", "la natación", "el tráfico",
+  "la gasolina", "la contaminación", "el medio ambiente", "la paciencia", "la calma", "el pasado",
+  "el futuro", "la juventud", "la infancia", "la nata",
 ]);
 const KEIN_PLURAL = { "el dolce far niente": "Italienische Redewendung, hat keinen Plural." };
 
