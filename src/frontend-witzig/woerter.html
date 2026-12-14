@@ -8,12 +8,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <meta name="theme-color" content="#c60b1e">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="¡Vamos!">
+  <script src="pwa.js" defer></script>
 </head>
 <body>
   <nav class="navi" aria-label="Seiten">
-    <a href="/">Karten üben</a>
-    <a href="/woerter.html" aria-current="page">Wortlisten</a>
-    <a href="/uebungen.html">Übungen</a>
+    <a href="./">Karten üben</a>
+    <a href="woerter.html" aria-current="page">Wortlisten</a>
+    <a href="uebungen.html">Übungen</a>
   </nav>
 
   <header class="kopf">
@@ -58,7 +66,7 @@
 
   <footer class="fuss">
     Hecho con ❤️ y demasiado café · Tipp: verdeck das Deutsche und tipp auf ein Feld, um die Lösung zu sehen<br>
-    <a href="/impressum.html">Impressum</a>
+    <a href="impressum.html">Impressum</a>
   </footer>
 
   <script type="module" src="woerter.js"></script>

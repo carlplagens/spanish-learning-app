@@ -225,3 +225,4 @@ __marimo__/
 # node.js
 node_modules/
 daten/
+_site/

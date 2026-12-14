@@ -10,7 +10,8 @@
     "start": "node src/backend/server.js",
     "dev": "node --watch src/backend/server.js",
     "test": "node --test",
-    "start2": "node src/backend/server2.js"
+    "start2": "node src/backend/server2.js",
+    "pages": "node scripts/pages-bauen.js"
   },
   "repository": {
     "type": "git",
