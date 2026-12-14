@@ -45,6 +45,7 @@ const NICHT_STEIGERBAR = {
   mismo: "„Gleich“ lässt sich nicht steigern.",
   vegetariano: "Entweder vegetarisch oder nicht: wird nicht gesteigert.",
   posible: "Wird kaum gesteigert. Üblich ist: lo antes posible (so bald wie möglich).",
+  imposible: "Wird nicht gesteigert. Wie „posible“: entweder möglich oder nicht.",
   perfecto: "Perfekt ist perfekt: wird nicht gesteigert.",
   gratuito: "Kostenlos oder nicht: wird nicht gesteigert.",
 };
