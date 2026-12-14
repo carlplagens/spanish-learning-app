@@ -33,6 +33,15 @@ Habe liste verbessert und laud sprecher bmacht
 
 ## 8.Targ
 
+habe osi Schchten gelernt
+
+## 9.Tag
+
+hbae kübernites gelernt 
+
+## 10.Tag
+
+TagBuch geschriben
 
 ### Was war diese Woche am interessantesten?
 

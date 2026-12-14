@@ -30,6 +30,8 @@ const UNREGELMAESSIG = {
   caliente: { sehr: "calentísimo, -a" },
   fuerte: { sehr: "fortísimo, -a (ugs. fuertísimo)" },
   trabajador: { sehr: "muy trabajador, -a (-ísimo ist unüblich)" },
+  valiente: { sehr: "valentísimo, -a (ugs. valientísimo)" },
+  independiente: { sehr: "muy independiente (-ísimo ist unüblich)" },
 };
 
 // Schon gesteigert oder nicht steigerbar
@@ -43,6 +45,8 @@ const NICHT_STEIGERBAR = {
   mismo: "„Gleich“ lässt sich nicht steigern.",
   vegetariano: "Entweder vegetarisch oder nicht: wird nicht gesteigert.",
   posible: "Wird kaum gesteigert. Üblich ist: lo antes posible (so bald wie möglich).",
+  perfecto: "Perfekt ist perfekt: wird nicht gesteigert.",
+  gratuito: "Kostenlos oder nicht: wird nicht gesteigert.",
 };
 
 // „sehr …“: rápido → rapidísimo, rico → riquísimo, amable → amabilísimo

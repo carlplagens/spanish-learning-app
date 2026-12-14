@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>¡Vamos! – Spanisch, aber lustig</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +26,8 @@
 
   <header class="kopf">
     <p id="status" class="status">Weckt den Server aus der Siesta …</p>
+    <!-- Erscheint nur, wenn die App installierbar und noch nicht installiert ist (pwa.js) -->
+    <button type="button" id="installieren" class="los klein installieren" hidden>📲 App installieren</button>
     <h1>
       <span class="umgedreht">¡</span>Vamos<span class="punkt">!</span>
     </h1>
@@ -41,7 +43,7 @@
   </header>
 
   <main>
-    <!-- Anmeldung: sichtbar, solange man nicht angemeldet ist -->
+    <!-- Anmeldung mit Namen: freiwillig, nur nach „Mit Namen anmelden“ -->
     <form id="anmeldung" class="formular" hidden>
       <fieldset>
         <legend><span class="nr">1</span> Wie heißt du?</legend>
@@ -53,22 +55,32 @@
         <div id="niveaus" class="chips"></div>
       </fieldset>
 
-      <button type="submit" id="anmelde-knopf" class="los">Anmelden <span aria-hidden="true">→</span></button>
+      <div class="start-knoepfe">
+        <button type="submit" id="anmelde-knopf" class="los">Anmelden <span aria-hidden="true">→</span></button>
+        <button type="button" id="als-gast" class="los zweit">Ohne Anmeldung weiter</button>
+      </div>
     </form>
 
-    <!-- Lernbereich: erst nach der Anmeldung -->
+    <!-- Lernbereich: sofort, als Gast oder angemeldet -->
     <div id="lernbereich" hidden>
       <div class="begruessung">
         <p>
-          ¡Hola, <strong id="begruessung-name"></strong>! 👋
+          ¡Hola<span id="begruessung-name-teil">, <strong id="begruessung-name"></strong></span>! 👋
           <small>Niveau <span id="begruessung-niveau"></span> · <span id="begruessung-woerter"></span> Wörter gesammelt</small>
         </p>
-        <button type="button" id="abmelden" class="los klein zweit">Abmelden</button>
+        <!-- Gast: „Mit Namen anmelden“; angemeldet: „Abmelden“ (zurück zum Gast) -->
+        <button type="button" id="mit-namen" class="los klein zweit" hidden>👤 Mit Namen anmelden</button>
+        <button type="button" id="abmelden" class="los klein zweit" hidden>Abmelden</button>
       </div>
 
       <form id="formular" class="formular">
         <fieldset>
-          <legend><span class="nr">1</span> Worüber willst du reden?</legend>
+          <legend><span class="nr">1</span> Wie gut bist du?</legend>
+          <div id="niveau-wahl" class="chips"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="nr">2</span> Worüber willst du reden?</legend>
           <div id="themen" class="chips"></div>
         </fieldset>
 
@@ -141,7 +153,7 @@
   </main>
 
   <footer class="fuss">
-    Hecho con ❤️ y demasiado café · Tipp: <kbd>Leertaste</kbd> dreht eine Karte um<br>
+    Hecho con ❤️ y demasiado café <span class="nur-tastatur">· Tipp: <kbd>Leertaste</kbd> dreht eine Karte um</span><br>
     <a href="impressum.html">Impressum</a>
   </footer>
 

@@ -36,6 +36,7 @@ const MEIST_SINGULAR = new Set([
   "el voluntariado", "el clima laboral", "la cultura empresarial", "la vida nocturna",
   "la experiencia laboral", "la conciliación laboral", "el poder adquisitivo", "el rendimiento",
   "el rendimiento escolar", "la sobremesa", "el emplatado", "el maridaje",
+  "la salud", "la nieve", "la paz", "la suerte",
 ]);
 const KEIN_PLURAL = { "el dolce far niente": "Italienische Redewendung, hat keinen Plural." };
 

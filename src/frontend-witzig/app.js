@@ -61,6 +61,8 @@ async function ladeAuswahl() {
     const antwort = await fetch("/api/themen");
     const daten = await antwort.json();
     baueChips("niveaus", "niveau", daten.niveaus, (n) => [n, NIVEAU_SPRUECHE[n] ?? ""]);
+    baueChips("niveau-wahl", "niveau", daten.niveaus, (n) => [n, NIVEAU_SPRUECHE[n] ?? ""]);
+    waehleChip("niveau-wahl", profil?.niveau); // falls das Profil schneller da war
     baueChips("themen", "thema", daten.themen, (t) => [`${THEMEN_EMOJIS[t] ?? "✨"} ${t}`, ""]);
   } catch {
     zeigeFehler("¡Ay, caramba! Die Themen sind beim Stierlauf verloren gegangen.");
@@ -95,34 +97,96 @@ function baueChips(containerId, name, werte, beschriftung) {
   });
 }
 
-// --- Anmeldung: Anmeldebereich ODER Begrüßung + Lernbereich zeigen ---
+// --- Anmeldung ist freiwillig ---
+// Ohne Namen lernt man als Gast. Der Gast bekommt einen zufälligen Namen, der
+// auf diesem Gerät gespeichert bleibt – so bleibt auch sein Fortschritt erhalten.
+// Wer will, meldet sich mit Namen an (z. B. wenn mehrere ein Gerät teilen).
+const GAST_SCHLUESSEL = "vamos-gast";
+let gastNameFluechtig; // falls localStorage gesperrt ist (privates Fenster)
+function gastName() {
+  try {
+    let name = localStorage.getItem(GAST_SCHLUESSEL);
+    if (!name) {
+      name = `Gast ${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem(GAST_SCHLUESSEL, name);
+    }
+    return name;
+  } catch {
+    return (gastNameFluechtig ??= `Gast ${Math.random().toString(36).slice(2, 8)}`);
+  }
+}
+
+let profil = null; // das aktuelle Profil (Gast oder mit Namen)
+const istGast = () => profil?.name === gastName();
+
 function zeigeAnmeldung() {
   anmeldung.hidden = false;
   lernbereich.hidden = true;
   lernkarten.hidden = true;
   testBereich.hidden = true;
   karten.replaceChildren();
+  waehleChip("niveaus", profil?.niveau);
   document.getElementById("name").focus();
 }
 
-function zeigeLernbereich(profil) {
+function zeigeLernbereich(neuesProfil) {
+  profil = neuesProfil;
   anmeldung.hidden = true;
   lernbereich.hidden = false;
   lernkarten.hidden = !testBereich.hidden; // während eines Tests bleiben die Karten weg
+  document.getElementById("begruessung-name-teil").hidden = istGast();
   document.getElementById("begruessung-name").textContent = profil.name;
   document.getElementById("begruessung-niveau").textContent = profil.niveau;
   document.getElementById("begruessung-woerter").textContent = profil.anzahlWoerter;
+  document.getElementById("mit-namen").hidden = !istGast();
+  document.getElementById("abmelden").hidden = istGast();
+  waehleChip("niveau-wahl", profil.niveau);
 }
 
-// Beim Laden: Bin ich noch angemeldet? (Das Cookie selbst kann JavaScript nicht lesen, es ist httpOnly.)
+// Den Chip mit diesem Wert auswählen (die Chips kommen evtl. erst später vom Server)
+function waehleChip(containerId, wert) {
+  const radio = wert && document.querySelector(`#${containerId} input[value="${CSS.escape(wert)}"]`);
+  if (radio) radio.checked = true;
+}
+
+// POST /api/login – mit Namen oder als Gast; auch zum Wechseln des Niveaus
+async function login(name, niveau) {
+  const antwort = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, niveau }),
+  });
+  const ergebnis = await antwort.json();
+  if (!antwort.ok) throw new Error(ergebnis.fehler ?? `Fehler ${antwort.status}`);
+  return ergebnis;
+}
+
+async function alsGastStarten() {
+  try {
+    zeigeLernbereich(await login(gastName(), profil?.niveau ?? "A1"));
+  } catch (fehler) {
+    zeigeFehler(fehler instanceof TypeError
+      ? "Der Server macht wohl Siesta. Läuft er? (npm run start2)"
+      : `¡Ay, caramba! ${fehler.message}`);
+  }
+}
+
+// Beim Laden: Gibt es schon ein Profil? Sonst direkt als Gast los.
+// (Das Cookie selbst kann JavaScript nicht lesen, es ist httpOnly.)
 async function pruefeAnmeldung() {
   try {
     const antwort = await fetch("/api/ich");
     if (antwort.ok) zeigeLernbereich(await antwort.json());
-    else zeigeAnmeldung(); // 401: nicht angemeldet
+    else await alsGastStarten(); // 401: noch kein Profil
   } catch {
     zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
   }
+}
+
+// Cookie abgelaufen oder ungültig: still als Gast weitermachen
+async function nachAbgelaufenerSitzung() {
+  await alsGastStarten();
+  zeigeFehler("Die Sitzung war abgelaufen – bitte tipp nochmal.");
 }
 
 async function anmelden(event) {
@@ -131,19 +195,15 @@ async function anmelden(event) {
   const knopfAnmelden = document.getElementById("anmelde-knopf");
   knopfAnmelden.disabled = true;
   try {
-    const antwort = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: document.getElementById("name").value, niveau: daten.get("niveau") }),
-    });
-    const ergebnis = await antwort.json();
-    if (!antwort.ok) return zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
+    const neuesProfil = await login(document.getElementById("name").value, daten.get("niveau"));
     meldung.textContent = "";
     meldung.className = "meldung";
     leer.hidden = false;
-    zeigeLernbereich(ergebnis);
-  } catch {
-    zeigeFehler("Der Server macht wohl Siesta. Läuft er? (npm run start2)");
+    zeigeLernbereich(neuesProfil);
+  } catch (fehler) {
+    zeigeFehler(fehler instanceof TypeError
+      ? "Der Server macht wohl Siesta. Läuft er? (npm run start2)"
+      : `¡Ay, caramba! ${fehler.message}`);
   } finally {
     knopfAnmelden.disabled = false;
   }
@@ -152,9 +212,22 @@ async function anmelden(event) {
 async function abmelden() {
   await fetch("/api/logout", { method: "POST" }).catch(() => {});
   document.getElementById("fortschritt").hidden = true;
+  karten.replaceChildren();
+  leer.hidden = false;
   meldung.textContent = "";
   meldung.className = "meldung";
-  zeigeAnmeldung();
+  await alsGastStarten(); // abmelden = weiter als Gast
+}
+
+// Niveau direkt im Lernbereich wechseln
+async function wechsleNiveau(event) {
+  if (event.target.name !== "niveau" || !profil) return;
+  try {
+    zeigeLernbereich(await login(profil.name, event.target.value));
+  } catch (fehler) {
+    zeigeFehler(`¡Ay, caramba! ${fehler.message}`);
+    waehleChip("niveau-wahl", profil.niveau);
+  }
 }
 
 // --- POST /api/woerter (nur angemeldet; das Niveau kommt aus dem Profil) ---
@@ -181,12 +254,7 @@ async function holeWoerter(event) {
     });
     const ergebnis = await antwort.json();
 
-    if (antwort.status === 401) {
-      // Cookie weg oder ungültig: wieder zur Anmeldung
-      zeigeAnmeldung();
-      zeigeFehler("Bitte melde dich (wieder) an.");
-      return;
-    }
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
     if (!antwort.ok) {
       zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
       leer.hidden = false;
@@ -333,10 +401,7 @@ async function starteTest(thema) {
       body: JSON.stringify({ thema }),
     });
     const ergebnis = await antwort.json();
-    if (antwort.status === 401) {
-      zeigeAnmeldung();
-      return zeigeFehler("Bitte melde dich (wieder) an.");
-    }
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
     if (!antwort.ok) return zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
 
     laufenderTest = { ...ergebnis, nr: 0, richtig: 0, fast: 0 };
@@ -393,10 +458,7 @@ async function pruefeTestantwort(event) {
       body: JSON.stringify({ wortId: frage.wortId, antwort: testTeile.antwort.value }),
     });
     const ergebnis = await antwort.json();
-    if (antwort.status === 401) {
-      zeigeAnmeldung();
-      return zeigeFehler("Bitte melde dich (wieder) an.");
-    }
+    if (antwort.status === 401) return nachAbgelaufenerSitzung();
     if (!antwort.ok) {
       // 409: schon beantwortet (z. B. doppelt geklickt) → einfach weitermachen
       zeigeFehler(`¡Ay, caramba! ${ergebnis.fehler ?? `Fehler ${antwort.status}`}`);
@@ -494,6 +556,9 @@ function zeigeFehler(text) {
 formular.addEventListener("submit", holeWoerter);
 anmeldung.addEventListener("submit", anmelden);
 document.getElementById("abmelden").addEventListener("click", abmelden);
+document.getElementById("mit-namen").addEventListener("click", zeigeAnmeldung);
+document.getElementById("als-gast").addEventListener("click", alsGastStarten);
+document.getElementById("niveau-wahl").addEventListener("change", wechsleNiveau);
 pruefeServer();
 ladeAuswahl();
 pruefeAnmeldung();

@@ -754,10 +754,155 @@ kbd {
 @keyframes reinfliegen { from { opacity: 0; transform: translateY(30px) scale(0.9); } }
 @keyframes fallen { to { transform: translateY(110vh) rotate(540deg); } }
 
+/* ---------- Installieren und Updates (pwa.js) ---------- */
+.installieren { display: block; width: max-content; margin: 12px auto 0; }
+.installieren[hidden] { display: none; }
+
+.pwa-dialog {
+  width: min(420px, 100% - 32px);
+  padding: 22px;
+  color: var(--tinte);
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 8px 8px 0 var(--linie);
+}
+.pwa-dialog::backdrop { background: rgb(42 15 12 / 0.5); }
+.pwa-dialog h2 { margin: 0 0 12px; font-size: 22px; color: var(--akzent); }
+.pwa-dialog ol { margin: 0 0 18px; padding-left: 22px; display: grid; gap: 8px; }
+.pwa-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.pwa-knoepfe .los { flex: 1 1 auto; }
+
+.pwa-update {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 18px;
+  background: var(--flaeche);
+  border: 3px solid var(--linie);
+  border-radius: 999px;
+  box-shadow: var(--schatten);
+  animation: reinfliegen 0.4s ease-out both;
+}
+.pwa-update > span, .pwa-update .los { white-space: nowrap; }
+.pwa-update .los { padding: 8px 16px; font-size: 16px; box-shadow: none; }
+.pwa-spaeter {
+  width: 36px; height: 36px;
+  font: inherit;
+  color: var(--leise);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pwa-spaeter:focus-visible, .pwa-version button:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.pwa-version { display: inline-block; margin-top: 6px; }
+.pwa-version button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ---------- Handy ---------- */
 @media (max-width: 600px) {
-  .formular { padding: 18px; box-shadow: 5px 5px 0 var(--linie); }
-  .los { justify-self: stretch; }
+  body {
+    font-size: 16px;
+    /* Hintergrund-Kreise kleiner, sonst verdecken sie den halben Bildschirm */
+    background:
+      radial-gradient(circle at 0% 6%, rgb(255 196 0 / 0.45) 0 90px, transparent 91px),
+      radial-gradient(circle at 100% 22%, rgb(198 11 30 / 0.18) 0 120px, transparent 121px),
+      var(--grund);
+  }
+  main, .kopf, .fuss, .navi { width: calc(100% - 24px); }
+
+  /* Navigation in einer Zeile */
+  .navi { margin-top: 10px; flex-wrap: nowrap; gap: 6px; }
+  .navi a { flex: 1 1 0; padding: 8px 4px; font-size: 14px; text-align: center; white-space: nowrap; }
+
+  /* Kompakter Kopf: das Lernen soll ohne Scrollen sichtbar sein */
+  .kopf { padding: 14px 0 0; }
+  .status { font-size: 12px; padding: 3px 10px; }
+  h1 { margin: 6px 0 2px; font-size: clamp(48px, 15vw, 64px); }
+  .titel-klein { font-size: clamp(40px, 12vw, 52px); }
+  .unterzeile { margin-top: 6px; font-size: 16px; }
+  .unterzeile small { font-size: 13px; }
+  .kaktus { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
+  .kaktus-text { margin: 0; font-size: 15px; }
+  .kaktus .leer-emoji { font-size: 28px; }
+
+  .formular { margin: 18px 0 20px; padding: 16px; gap: 18px; box-shadow: 5px 5px 0 var(--linie); }
+  legend { font-size: 18px; margin-bottom: 10px; }
+  .nr { width: 28px; height: 28px; font-size: 14px; }
+
+  /* Chips füllen die Reihe gleichmäßig */
+  .chips { gap: 8px; }
+  .chip { flex: 1 1 auto; padding: 10px 12px; }
+
+  .los { justify-self: stretch; font-size: 20px; }
   .werkzeuge { grid-template-columns: 1fr; }
+  .begruessung { margin-top: 18px; }
+  .begruessung p { font-size: 20px; }
+
+  .start-knoepfe { gap: 10px; }
+  .start-knoepfe .los { flex: 1 1 100%; }
+  .tempo { flex-wrap: nowrap; gap: 8px; margin-top: -4px; }
+  .tempo input { flex: 1 1 auto; min-width: 0; }
+
+  .karten { grid-template-columns: 1fr; gap: 20px; }
+  /* halbe Schräglage, sonst ragen die breiten Karten über den Rand */
+  .karte, .karte:hover { rotate: calc(var(--neigung) / 2); }
+  .drehen { min-height: 160px; }
+  .wort { font-size: 30px; }
+  .leiste button { padding: 12px 8px; }   /* größere Tippfläche */
+
+  /* Sprungleiste: eine Zeile zum Wischen statt sechs Zeilen Knöpfe */
+  .sprungleiste {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -12px;
+    padding: 2px 12px 6px;
+    scrollbar-width: none;
+  }
+  .sprungleiste::-webkit-scrollbar { display: none; }
+  .sprungleiste a, .sprungleiste .alle-falten { flex: none; white-space: nowrap; }
+
+  /* Wortlisten: Spanisch oben, Deutsch darunter, statt drei enger Spalten */
+  .listen { gap: 20px; }
+  .liste { padding: 16px 14px 10px; }
+  .liste h2 { font-size: 24px; }
+  .liste li { grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .liste .de { grid-column: 2; }
+  .liste .sprech-knopf { padding: 4px 8px; }
+
+  .aufgabe { padding: 20px 14px; box-shadow: 5px 5px 0 var(--linie); }
+  .optionen { grid-template-columns: 1fr; }
+  .eingabe input { flex-basis: 100%; }
+  .eingabe .los { flex: 1 1 100%; }
+  .fuss { padding: 28px 0 20px; }
+}
+
+/* Touch: Hover-Effekte bleiben nach dem Tippen sonst „hängen“ */
+@media (hover: none) {
+  .chip:hover:not(:has(input:checked)), .navi a:hover:not([aria-current]) { transform: none; box-shadow: none; }
+  .los:hover span, .leiste button:hover { transform: none; }
+  .nur-tastatur { display: none; }
+}
+button, a, .chip, input[type="range"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Installierte App: Abstand zu Notch und Home-Leiste */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 @media (prefers-reduced-motion: reduce) {
