@@ -113,13 +113,17 @@ const gebaut = listen.map((liste) => {
   const keinTreffer = baue("li", "kein-treffer", "¡Nada! Kein Treffer.");
   ul.append(keinTreffer);
 
-  // Pfeil unter der Liste: zeigt 20 Wörter mehr
+  // Zwei Knöpfe unter der Liste: 20 Wörter mehr zeigen bzw. 20 wieder einklappen
   const mehr = baue("button", "mehr");
   mehr.type = "button";
+  const weniger = baue("button", "mehr weniger");
+  weniger.type = "button";
+  const knopfLeiste = baue("div", "mehr-leiste");
+  knopfLeiste.append(weniger, mehr);
 
-  karte.append(ul, mehr);
+  karte.append(ul, knopfLeiste);
   bereich.append(karte);
-  const eintrag = { gesamt: liste.woerter.length, anzahl, zeilen, keinTreffer, mehr, grenze: SCHRITT, karte, falten };
+  const eintrag = { gesamt: liste.woerter.length, anzahl, zeilen, keinTreffer, mehr, weniger, grenze: SCHRITT, karte, falten };
   falten.addEventListener("click", () => {
     const oeffnen = karte.classList.contains("zu");
     setzeOffen(eintrag, oeffnen);
@@ -130,6 +134,13 @@ const gebaut = listen.map((liste) => {
   mehr.addEventListener("click", () => {
     eintrag.grenze += SCHRITT;
     zeigeListen();
+  });
+  weniger.addEventListener("click", () => {
+    eintrag.grenze = eingeklappt(Math.min(eintrag.treffer, eintrag.grenze));
+    zeigeListen();
+    // Die Liste ist kürzer geworden: die Knöpfe wieder ins Bild holen
+    knopfLeiste.scrollIntoView({ block: "nearest" });
+    (weniger.hidden ? mehr : weniger).focus({ preventScroll: true });
   });
   return eintrag;
 });
@@ -163,7 +174,8 @@ beschrifteAlleFalten();
 
 function zeigeListen() {
   const suchtext = vereinfache(suche.value.trim());
-  for (const { gesamt, anzahl, zeilen, keinTreffer, mehr, grenze } of gebaut) {
+  for (const eintrag of gebaut) {
+    const { gesamt, anzahl, zeilen, keinTreffer, mehr, weniger, grenze } = eintrag;
     let treffer = 0;
     for (const { zeile, ausApp, suchtext: text } of zeilen) {
       const passt = (!nurApp.checked || ausApp) && text.includes(suchtext);
@@ -171,14 +183,22 @@ function zeigeListen() {
       zeile.hidden = !passt || treffer >= grenze;
       if (passt) treffer++;
     }
+    eintrag.treffer = treffer;
     anzahl.textContent = `${treffer} von ${gesamt}`;
     keinTreffer.hidden = treffer > 0;
 
     const rest = treffer - grenze;
     mehr.hidden = rest <= 0;
     mehr.textContent = `↓ ${Math.min(rest, SCHRITT)} weitere (noch ${rest})`;
+    // Einklappen geht, solange mehr als die ersten 20 sichtbar sind
+    const sichtbar = Math.min(treffer, grenze);
+    weniger.hidden = sichtbar <= SCHRITT;
+    weniger.textContent = `↑ ${sichtbar - eingeklappt(sichtbar)} weniger`;
   }
 }
+
+// Einklappen in denselben Schritten wie beim Aufklappen: 85 → 80 → 60 → 40 → 20
+const eingeklappt = (sichtbar) => Math.max(Math.ceil(sichtbar / SCHRITT) * SCHRITT - SCHRITT, SCHRITT);
 
 // Neue Suche oder neuer Filter: wieder mit 20 Wörtern anfangen
 function neueSuche() {

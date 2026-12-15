@@ -652,6 +652,11 @@ kbd {
 .liste .mehr:hover { background: var(--knopf-dunkel); }
 .liste .mehr[hidden] { display: none; }
 .liste .mehr:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.liste .mehr-leiste { display: flex; gap: 8px; }
+.liste .mehr-leiste .mehr { flex: 1 1 0; min-width: 0; }
+.liste.zu .mehr-leiste { display: none; }
+.liste .weniger { background: var(--flaeche); color: var(--tinte); }
+.liste .weniger:hover { background: var(--grund); }
 
 .merk { margin: 28px 0 0; text-align: center; color: var(--leise); }
 

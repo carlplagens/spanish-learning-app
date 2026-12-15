@@ -43,6 +43,10 @@ hbae kübernites gelernt
 
 TagBuch geschriben
 
+## 11.Tag
+
+ha dei aap in den brasser getan ind fon clot ergenzen lassen 
+
 ### Was war diese Woche am interessantesten?
 
 <!-- In eigenen Worten schreiben! Ideen: den Netzwerk-Tab (F12) beobachten,
