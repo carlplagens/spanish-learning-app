@@ -29,6 +29,20 @@ export const THEMEN_EMOJIS = {
   Gesundheit: "🩺",
   Wohnen: "🏠",
   Gefühle: "😊",
+  Tiere: "🐾",
+  Kleidung: "👕",
+  Sport: "⚽",
+  Natur: "🌳",
+  Verkehr: "🚦",
+  Körper: "🫀",
+  Kochen: "🍳",
+  Stadt: "🏙️",
+  Zeit: "⏰",
+  Technik: "💻",
+  Farben: "🎨",
+  Kultur: "🎭",
+  Berufe: "👷",
+  Feste: "🎉",
 };
 export const themaMitEmoji = (thema) => `${THEMEN_EMOJIS[thema] ?? "✨"} ${thema}`;
 
