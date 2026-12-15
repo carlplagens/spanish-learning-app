@@ -23,6 +23,12 @@ export const THEMEN_EMOJIS = {
   Einkaufen: "🛍️",
   Begrüßungen: "👋",
   Verabschiedungen: "🚪",
+  Reisen: "✈️",
+  Familie: "👨‍👩‍👧",
+  Wetter: "🌦️",
+  Gesundheit: "🩺",
+  Wohnen: "🏠",
+  Gefühle: "😊",
 };
 export const themaMitEmoji = (thema) => `${THEMEN_EMOJIS[thema] ?? "✨"} ${thema}`;
 
